@@ -1,1 +1,221 @@
+:root {
+  --red-900: #7f111b;
+  --red-700: #b42332;
+  --red-600: #d12f40;
+  --red-100: #fdebed;
+  --ink: #261b1c;
+  --muted: #716365;
+  --surface: #ffffff;
+  --page: #fff8f8;
+  --border: #ead9db;
+  --shadow: 0 12px 30px rgb(87 16 25 / 8%);
+}
 
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: clamp(1rem, 4vw, 3rem);
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+main {
+  width: min(100%, 1100px);
+  margin-inline: auto;
+}
+
+h1 {
+  margin: 0 0 2rem;
+  color: var(--red-900);
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+h2 {
+  margin: 0 0 1.25rem;
+  color: var(--red-900);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+section {
+  margin-block: 0 2.5rem;
+}
+
+/* Product grid: fits six cards in a clean, responsive layout. */
+section[aria-labelledby="products-heading"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+section[aria-labelledby="products-heading"] > h2 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.product-container {
+  min-width: 0;
+  padding: 1.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--red-600);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.product-container:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 36px rgb(87 16 25 / 13%);
+}
+
+.product-container p {
+  margin: 0.5rem 0;
+  color: var(--muted);
+}
+
+.product-container p:last-of-type {
+  color: var(--red-900);
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+label {
+  display: block;
+  margin: 1rem 0 0.4rem;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.7rem 0.8rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid #cdbabc;
+  border-radius: 8px;
+  font: inherit;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+input:hover {
+  border-color: var(--red-600);
+}
+
+input:focus-visible {
+  outline: 3px solid rgb(209 47 64 / 22%);
+  border-color: var(--red-600);
+}
+
+input[type="number"] {
+  max-width: 110px;
+}
+
+section[aria-labelledby="customer-heading"] {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+legend {
+  padding-inline: 0.5rem;
+  color: var(--red-900);
+  font-weight: 750;
+}
+
+fieldset label {
+  align-self: end;
+}
+
+button[type="submit"] {
+  justify-self: start;
+  min-height: 54px;
+  padding: 0.9rem 1.6rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--red-600), var(--red-900));
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 8px 18px rgb(180 35 50 / 25%);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+button[type="submit"]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgb(180 35 50 / 32%);
+}
+
+button[type="submit"]:focus-visible {
+  outline: 3px solid var(--red-900);
+  outline-offset: 4px;
+}
+
+@media (max-width: 800px) {
+  section[aria-labelledby="products-heading"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  body {
+    padding: 1rem;
+  }
+
+  section[aria-labelledby="products-heading"] {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  fieldset {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+
+  button[type="submit"] {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
