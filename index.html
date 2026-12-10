@@ -1,138 +1,83 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Laweike Order</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SuperMart ERP</title>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <!-- Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/print.css" media="print" />
 </head>
 <body>
-  <header>
-    <a class="brand" href="#" aria-label="Laweike home">Laweike</a>
-
-    <button
-      type="button"
-      id="language-toggle"
-      aria-label="Switch language to Arabic"
-    >
-      العربية
-    </button>
-  </header>
-
-  <main>
-    <section aria-labelledby="showcase-heading">
-      <h1 id="showcase-heading" data-en="Discover Laweike Flavors" data-ar="اكتشف نكهات لاويك">
-        Discover Laweike Flavors
-      </h1>
-
-      <div class="product-grid">
-        <article class="product-card">
-          <h2 data-en="Laweike Flavor 1" data-ar="نكهة لاويك ١">Laweike Flavor 1</h2>
-          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
-          <label for="quantity-1" data-en="Quantity" data-ar="الكمية">Quantity</label>
-          <input id="quantity-1" name="quantity-1" type="number" min="0" value="0">
-        </article>
-
-        <article class="product-card">
-          <h2 data-en="Laweike Flavor 2" data-ar="نكهة لاويك ٢">Laweike Flavor 2</h2>
-          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
-          <label for="quantity-2" data-en="Quantity" data-ar="الكمية">Quantity</label>
-          <input id="quantity-2" name="quantity-2" type="number" min="0" value="0">
-        </article>
-
-        <article class="product-card">
-          <h2 data-en="Laweike Flavor 3" data-ar="نكهة لاويك ٣">Laweike Flavor 3</h2>
-          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
-          <label for="quantity-3" data-en="Quantity" data-ar="الكمية">Quantity</label>
-          <input id="quantity-3" name="quantity-3" type="number" min="0" value="0">
-        </article>
-
-        <article class="product-card">
-          <h2 data-en="Laweike Flavor 4" data-ar="نكهة لاويك ٤">Laweike Flavor 4</h2>
-          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
-          <label for="quantity-4" data-en="Quantity" data-ar="الكمية">Quantity</label>
-          <input id="quantity-4" name="quantity-4" type="number" min="0" value="0">
-        </article>
-
-        <article class="product-card">
-          <h2 data-en="Laweike Flavor 5" data-ar="نكهة لاويك ٥">Laweike Flavor 5</h2>
-          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
-          <label for="quantity-5" data-en="Quantity" data-ar="الكمية">Quantity</label>
-          <input id="quantity-5" name="quantity-5" type="number" min="0" value="0">
-        </article>
-
-        <article class="product-card">
-          <h2 data-en="Laweike Flavor 6" data-ar="نكهة لاويك ٦">Laweike Flavor 6</h2>
-          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
-          <label for="quantity-6" data-en="Quantity" data-ar="الكمية">Quantity</label>
-          <input id="quantity-6" name="quantity-6" type="number" min="0" value="0">
-        </article>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo"><i data-lucide="shopping-cart"></i></span>
+        <span class="brand-name">SuperMart ERP</span>
       </div>
-    </section>
+      <nav class="nav">
+        <a href="#dashboard" data-tab="dashboard" class="nav-item active"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+        <a href="#products" data-tab="products" class="nav-item"><i data-lucide="package"></i> Products</a>
+        <a href="#warehouse" data-tab="warehouse" class="nav-item"><i data-lucide="warehouse"></i> Warehouse</a>
+        <a href="#invoices" data-tab="invoices" class="nav-item"><i data-lucide="file-text"></i> Invoices</a>
+        <a href="#quotations" data-tab="quotations" class="nav-item"><i data-lucide="clipboard-list"></i> Quotations</a>
+        <a href="#creditnotes" data-tab="creditnotes" class="nav-item"><i data-lucide="rotate-ccw"></i> Credit Notes</a>
+        <a href="#accounts" data-tab="accounts" class="nav-item"><i data-lucide="book-open"></i> Accounts</a>
+        <a href="#utilities" data-tab="utilities" class="nav-item"><i data-lucide="zap"></i> Utilities</a>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="btn btn-secondary btn-sm" style="width:100%;justify-content:center">
+          <i data-lucide="moon"></i> <span id="themeLabel">Dark Mode</span>
+        </button>
+        <button id="resetDataBtn" class="btn btn-danger btn-sm" style="width:100%;justify-content:center;margin-top:8px">
+          <i data-lucide="trash-2"></i> Reset Data
+        </button>
+      </div>
+    </aside>
 
-    <section aria-labelledby="delivery-heading">
-      <h2 id="delivery-heading" data-en="Customer and Delivery Details" data-ar="بيانات العميل والتوصيل">
-        Customer and Delivery Details
-      </h2>
+    <main class="main">
+      <header class="topbar">
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="topbar-actions" id="topbarActions"></div>
+      </header>
+      <section id="content" class="content"></section>
+    </main>
+  </div>
 
-      <form action="#" method="post">
-        <fieldset>
-          <legend data-en="Contact information" data-ar="معلومات التواصل">Contact information</legend>
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Modal</h2>
+        <button class="modal-close" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
 
-          <label for="full-name" data-en="Full name" data-ar="الاسم الكامل">Full name</label>
-          <input id="full-name" name="full-name" type="text" autocomplete="name" required>
+  <div id="toast" class="toast hidden"></div>
 
-          <label for="email" data-en="Email address" data-ar="البريد الإلكتروني">Email address</label>
-          <input id="email" name="email" type="email" autocomplete="email" required>
-
-          <label for="phone" data-en="Phone number" data-ar="رقم الهاتف">Phone number</label>
-          <input id="phone" name="phone" type="tel" autocomplete="tel" required>
-        </fieldset>
-
-        <fieldset>
-          <legend data-en="Delivery address" data-ar="عنوان التوصيل">Delivery address</legend>
-
-          <label for="street" data-en="Street address" data-ar="عنوان الشارع">Street address</label>
-          <input id="street" name="street" type="text" autocomplete="street-address" required>
-
-          <label for="city" data-en="City" data-ar="المدينة">City</label>
-          <input id="city" name="city" type="text" autocomplete="address-level2" required>
-
-          <label for="region" data-en="State or region" data-ar="المنطقة">State or region</label>
-          <input id="region" name="region" type="text" autocomplete="address-level1" required>
-
-          <label for="postal-code" data-en="Postal code" data-ar="الرمز البريدي">Postal code</label>
-          <input id="postal-code" name="postal-code" type="text" autocomplete="postal-code" required>
-
-          <label for="country" data-en="Country" data-ar="الدولة">Country</label>
-          <input id="country" name="country" type="text" autocomplete="country-name" required>
-        </fieldset>
-
-        <button type="submit" data-en="Submit Order" data-ar="إرسال الطلب">Submit Order</button>
-      </form>
-    </section>
-  </main>
-
-  <script>
-    const languageToggle = document.querySelector("#language-toggle");
-
-    languageToggle.addEventListener("click", () => {
-      const isEnglish = document.documentElement.lang === "en";
-      const nextLanguage = isEnglish ? "ar" : "en";
-
-      document.documentElement.lang = nextLanguage;
-      document.documentElement.dir = nextLanguage === "ar" ? "rtl" : "ltr";
-
-      document.querySelectorAll("[data-en][data-ar]").forEach((element) => {
-        element.textContent = element.dataset[nextLanguage];
-      });
-
-      languageToggle.textContent = nextLanguage === "ar" ? "English" : "العربية";
-      languageToggle.setAttribute(
-        "aria-label",
-        nextLanguage === "ar" ? "Switch language to English" : "Switch language to Arabic"
-      );
-    });
-  </script>
+  <!-- Scripts -->
+  <script src="js/storage.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/warehouse.js"></script>
+  <script src="js/invoices.js"></script>
+  <script src="js/quotations.js"></script>
+  <script src="js/creditnotes.js"></script>
+  <script src="js/accounts.js"></script>
+  <script src="js/utilities.js"></script>
+  <script src="js/enhancements.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
