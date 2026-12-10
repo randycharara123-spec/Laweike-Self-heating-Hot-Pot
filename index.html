@@ -1,68 +1,189 @@
-<main>
-  <h1>Your Order</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Order</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1>Your Order</h1>
 
-  <section aria-labelledby="products-heading">
-    <h2 id="products-heading">Products</h2>
+    <section aria-labelledby="products-heading">
+      <h2 id="products-heading">Products</h2>
 
-    <article class="product-container">
-      <h3>Product One</h3>
-      <p>Description of the product.</p>
-      <p>Price: $19.99</p>
-      <label for="quantity-one">Quantity</label>
-      <input id="quantity-one" name="quantity-one" type="number" min="1" value="1">
-    </article>
+      <article class="product-container" data-price="19.99">
+        <h3>Product One</h3>
+        <p>Description of the product.</p>
+        <p>Price: $19.99</p>
+        <label for="quantity-one">Quantity</label>
+        <input id="quantity-one" name="quantity-one" type="number" min="1" value="1">
+      </article>
 
-    <article class="product-container">
-      <h3>Product Two</h3>
-      <p>Description of the product.</p>
-      <p>Price: $29.99</p>
-      <label for="quantity-two">Quantity</label>
-      <input id="quantity-two" name="quantity-two" type="number" min="1" value="1">
-    </article>
+      <article class="product-container" data-price="29.99">
+        <h3>Product Two</h3>
+        <p>Description of the product.</p>
+        <p>Price: $29.99</p>
+        <label for="quantity-two">Quantity</label>
+        <input id="quantity-two" name="quantity-two" type="number" min="1" value="1">
+      </article>
 
-    <!-- Add another product-container article for each additional item. -->
-  </section>
+      <article class="product-container" data-price="14.99">
+        <h3>Product Three</h3>
+        <p>Description of the product.</p>
+        <p>Price: $14.99</p>
+        <label for="quantity-three">Quantity</label>
+        <input id="quantity-three" name="quantity-three" type="number" min="1" value="1">
+      </article>
 
-  <section aria-labelledby="customer-heading">
-    <h2 id="customer-heading">Customer Details and Address</h2>
+      <article class="product-container" data-price="39.99">
+        <h3>Product Four</h3>
+        <p>Description of the product.</p>
+        <p>Price: $39.99</p>
+        <label for="quantity-four">Quantity</label>
+        <input id="quantity-four" name="quantity-four" type="number" min="1" value="1">
+      </article>
 
-    <form action="#" method="post">
-      <fieldset>
-        <legend>Customer details</legend>
+      <article class="product-container" data-price="24.99">
+        <h3>Product Five</h3>
+        <p>Description of the product.</p>
+        <p>Price: $24.99</p>
+        <label for="quantity-five">Quantity</label>
+        <input id="quantity-five" name="quantity-five" type="number" min="1" value="1">
+      </article>
 
-        <label for="full-name">Full name</label>
-        <input id="full-name" name="full-name" type="text" autocomplete="name" required>
+      <article class="product-container" data-price="34.99">
+        <h3>Product Six</h3>
+        <p>Description of the product.</p>
+        <p>Price: $34.99</p>
+        <label for="quantity-six">Quantity</label>
+        <input id="quantity-six" name="quantity-six" type="number" min="1" value="1">
+      </article>
 
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" autocomplete="email" required>
+      <p id="order-total" aria-live="polite"></p>
+    </section>
 
-        <label for="phone">Phone</label>
-        <input id="phone" name="phone" type="tel" autocomplete="tel">
-      </fieldset>
+    <section aria-labelledby="customer-heading">
+      <h2 id="customer-heading">Customer Details and Address</h2>
 
-      <fieldset>
-        <legend>Delivery address</legend>
+      <form id="customer-form">
+        <fieldset>
+          <legend>Customer details</legend>
 
-        <label for="street-address">Street address</label>
-        <input id="street-address" name="street-address" type="text" autocomplete="street-address" required>
+          <label for="full-name">Full name</label>
+          <input id="full-name" name="full-name" type="text" autocomplete="name" required>
 
-        <label for="address-line-two">Apartment, suite, etc. (optional)</label>
-        <input id="address-line-two" name="address-line-two" type="text" autocomplete="address-line2">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required>
 
-        <label for="city">City</label>
-        <input id="city" name="city" type="text" autocomplete="address-level2" required>
+          <label for="phone">Phone</label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel">
+        </fieldset>
 
-        <label for="region">State or region</label>
-        <input id="region" name="region" type="text" autocomplete="address-level1" required>
+        <fieldset>
+          <legend>Delivery address</legend>
 
-        <label for="postal-code">Postal code</label>
-        <input id="postal-code" name="postal-code" type="text" autocomplete="postal-code" required>
+          <label for="street-address">Street address</label>
+          <input id="street-address" name="street-address" type="text" autocomplete="street-address" required>
 
-        <label for="country">Country</label>
-        <input id="country" name="country" type="text" autocomplete="country-name" required>
-      </fieldset>
+          <label for="address-line-two">Apartment, suite, etc. (optional)</label>
+          <input id="address-line-two" name="address-line-two" type="text" autocomplete="address-line2">
 
-      <button type="submit">Place order</button>
-    </form>
-  </section>
-</main>
+          <label for="city">City</label>
+          <input id="city" name="city" type="text" autocomplete="address-level2" required>
+
+          <label for="region">State or region</label>
+          <input id="region" name="region" type="text" autocomplete="address-level1" required>
+
+          <label for="postal-code">Postal code</label>
+          <input id="postal-code" name="postal-code" type="text" autocomplete="postal-code" required>
+
+          <label for="country">Country</label>
+          <input id="country" name="country" type="text" autocomplete="country-name" required>
+        </fieldset>
+
+        <button type="submit">Place order</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const productCards = [
+      ...document.querySelectorAll(".product-container")
+    ];
+    const totalDisplay = document.querySelector("#order-total");
+    const customerForm = document.querySelector("#customer-form");
+
+    const formatCurrency = (amount) =>
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD"
+      }).format(amount);
+
+    function getOrderItems() {
+      return productCards.map((card) => {
+        const input = card.querySelector('input[type="number"]');
+        const quantity = Math.max(1, Number.parseInt(input.value, 10) || 1);
+        const unitPrice = Number.parseFloat(card.dataset.price) || 0;
+
+        return {
+          name: card.querySelector("h3").textContent.trim(),
+          quantity,
+          subtotal: unitPrice * quantity
+        };
+      });
+    }
+
+    function updateOrderTotal() {
+      const total = getOrderItems().reduce(
+        (sum, item) => sum + item.subtotal,
+        0
+      );
+
+      totalDisplay.textContent = `Order total: ${formatCurrency(total)}`;
+    }
+
+    productCards.forEach((card) => {
+      const quantityInput = card.querySelector('input[type="number"]');
+      quantityInput.addEventListener("input", updateOrderTotal);
+      quantityInput.addEventListener("change", updateOrderTotal);
+    });
+
+    updateOrderTotal();
+
+    customerForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const customer = Object.fromEntries(new FormData(customerForm).entries());
+      const items = getOrderItems();
+      const total = items.reduce((sum, item) => sum + item.subtotal, 0);
+
+      const address = [
+        customer["street-address"],
+        customer["address-line-two"],
+        customer.city,
+        customer.region,
+        customer["postal-code"],
+        customer.country
+      ].filter(Boolean).join(", ");
+
+      const itemSummary = items
+        .filter((item) => item.quantity > 0)
+        .map((item) =>
+          `${item.name} × ${item.quantity}: ${formatCurrency(item.subtotal)}`
+        )
+        .join("\n");
+
+      alert(
+        `Order confirmed for ${customer["full-name"]}!\n\n` +
+        `Email: ${customer.email}\n` +
+        `Phone: ${customer.phone || "Not provided"}\n` +
+        `Delivery address: ${address}\n\n` +
+        `Items:\n${itemSummary}\n\n` +
+        `Order total: ${formatCurrency(total)}`
+      );
+    });
+  </script>
+</body>
+</html>
