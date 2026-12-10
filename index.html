@@ -1,187 +1,136 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your Order</title>
+  <title>Laweike Order</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <header>
+    <a class="brand" href="#" aria-label="Laweike home">Laweike</a>
+
+    <button
+      type="button"
+      id="language-toggle"
+      aria-label="Switch language to Arabic"
+    >
+      العربية
+    </button>
+  </header>
+
   <main>
-    <h1>Your Order</h1>
+    <section aria-labelledby="showcase-heading">
+      <h1 id="showcase-heading" data-en="Discover Laweike Flavors" data-ar="اكتشف نكهات لاويك">
+        Discover Laweike Flavors
+      </h1>
 
-    <section aria-labelledby="products-heading">
-      <h2 id="products-heading">Products</h2>
+      <div class="product-grid">
+        <article class="product-card">
+          <h2 data-en="Laweike Flavor 1" data-ar="نكهة لاويك ١">Laweike Flavor 1</h2>
+          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
+          <label for="quantity-1" data-en="Quantity" data-ar="الكمية">Quantity</label>
+          <input id="quantity-1" name="quantity-1" type="number" min="0" value="0">
+        </article>
 
-      <article class="product-container" data-price="19.99">
-        <h3>Product One</h3>
-        <p>Description of the product.</p>
-        <p>Price: $19.99</p>
-        <label for="quantity-one">Quantity</label>
-        <input id="quantity-one" name="quantity-one" type="number" min="1" value="1">
-      </article>
+        <article class="product-card">
+          <h2 data-en="Laweike Flavor 2" data-ar="نكهة لاويك ٢">Laweike Flavor 2</h2>
+          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
+          <label for="quantity-2" data-en="Quantity" data-ar="الكمية">Quantity</label>
+          <input id="quantity-2" name="quantity-2" type="number" min="0" value="0">
+        </article>
 
-      <article class="product-container" data-price="29.99">
-        <h3>Product Two</h3>
-        <p>Description of the product.</p>
-        <p>Price: $29.99</p>
-        <label for="quantity-two">Quantity</label>
-        <input id="quantity-two" name="quantity-two" type="number" min="1" value="1">
-      </article>
+        <article class="product-card">
+          <h2 data-en="Laweike Flavor 3" data-ar="نكهة لاويك ٣">Laweike Flavor 3</h2>
+          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
+          <label for="quantity-3" data-en="Quantity" data-ar="الكمية">Quantity</label>
+          <input id="quantity-3" name="quantity-3" type="number" min="0" value="0">
+        </article>
 
-      <article class="product-container" data-price="14.99">
-        <h3>Product Three</h3>
-        <p>Description of the product.</p>
-        <p>Price: $14.99</p>
-        <label for="quantity-three">Quantity</label>
-        <input id="quantity-three" name="quantity-three" type="number" min="1" value="1">
-      </article>
+        <article class="product-card">
+          <h2 data-en="Laweike Flavor 4" data-ar="نكهة لاويك ٤">Laweike Flavor 4</h2>
+          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
+          <label for="quantity-4" data-en="Quantity" data-ar="الكمية">Quantity</label>
+          <input id="quantity-4" name="quantity-4" type="number" min="0" value="0">
+        </article>
 
-      <article class="product-container" data-price="39.99">
-        <h3>Product Four</h3>
-        <p>Description of the product.</p>
-        <p>Price: $39.99</p>
-        <label for="quantity-four">Quantity</label>
-        <input id="quantity-four" name="quantity-four" type="number" min="1" value="1">
-      </article>
+        <article class="product-card">
+          <h2 data-en="Laweike Flavor 5" data-ar="نكهة لاويك ٥">Laweike Flavor 5</h2>
+          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
+          <label for="quantity-5" data-en="Quantity" data-ar="الكمية">Quantity</label>
+          <input id="quantity-5" name="quantity-5" type="number" min="0" value="0">
+        </article>
 
-      <article class="product-container" data-price="24.99">
-        <h3>Product Five</h3>
-        <p>Description of the product.</p>
-        <p>Price: $24.99</p>
-        <label for="quantity-five">Quantity</label>
-        <input id="quantity-five" name="quantity-five" type="number" min="1" value="1">
-      </article>
-
-      <article class="product-container" data-price="34.99">
-        <h3>Product Six</h3>
-        <p>Description of the product.</p>
-        <p>Price: $34.99</p>
-        <label for="quantity-six">Quantity</label>
-        <input id="quantity-six" name="quantity-six" type="number" min="1" value="1">
-      </article>
-
-      <p id="order-total" aria-live="polite"></p>
+        <article class="product-card">
+          <h2 data-en="Laweike Flavor 6" data-ar="نكهة لاويك ٦">Laweike Flavor 6</h2>
+          <p data-en="Flavor description" data-ar="وصف النكهة">Flavor description</p>
+          <label for="quantity-6" data-en="Quantity" data-ar="الكمية">Quantity</label>
+          <input id="quantity-6" name="quantity-6" type="number" min="0" value="0">
+        </article>
+      </div>
     </section>
 
-    <section aria-labelledby="customer-heading">
-      <h2 id="customer-heading">Customer Details and Address</h2>
+    <section aria-labelledby="delivery-heading">
+      <h2 id="delivery-heading" data-en="Customer and Delivery Details" data-ar="بيانات العميل والتوصيل">
+        Customer and Delivery Details
+      </h2>
 
-      <form id="customer-form">
+      <form action="#" method="post">
         <fieldset>
-          <legend>Customer details</legend>
+          <legend data-en="Contact information" data-ar="معلومات التواصل">Contact information</legend>
 
-          <label for="full-name">Full name</label>
+          <label for="full-name" data-en="Full name" data-ar="الاسم الكامل">Full name</label>
           <input id="full-name" name="full-name" type="text" autocomplete="name" required>
 
-          <label for="email">Email</label>
+          <label for="email" data-en="Email address" data-ar="البريد الإلكتروني">Email address</label>
           <input id="email" name="email" type="email" autocomplete="email" required>
 
-          <label for="phone">Phone</label>
-          <input id="phone" name="phone" type="tel" autocomplete="tel">
+          <label for="phone" data-en="Phone number" data-ar="رقم الهاتف">Phone number</label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" required>
         </fieldset>
 
         <fieldset>
-          <legend>Delivery address</legend>
+          <legend data-en="Delivery address" data-ar="عنوان التوصيل">Delivery address</legend>
 
-          <label for="street-address">Street address</label>
-          <input id="street-address" name="street-address" type="text" autocomplete="street-address" required>
+          <label for="street" data-en="Street address" data-ar="عنوان الشارع">Street address</label>
+          <input id="street" name="street" type="text" autocomplete="street-address" required>
 
-          <label for="address-line-two">Apartment, suite, etc. (optional)</label>
-          <input id="address-line-two" name="address-line-two" type="text" autocomplete="address-line2">
-
-          <label for="city">City</label>
+          <label for="city" data-en="City" data-ar="المدينة">City</label>
           <input id="city" name="city" type="text" autocomplete="address-level2" required>
 
-          <label for="region">State or region</label>
+          <label for="region" data-en="State or region" data-ar="المنطقة">State or region</label>
           <input id="region" name="region" type="text" autocomplete="address-level1" required>
 
-          <label for="postal-code">Postal code</label>
+          <label for="postal-code" data-en="Postal code" data-ar="الرمز البريدي">Postal code</label>
           <input id="postal-code" name="postal-code" type="text" autocomplete="postal-code" required>
 
-          <label for="country">Country</label>
+          <label for="country" data-en="Country" data-ar="الدولة">Country</label>
           <input id="country" name="country" type="text" autocomplete="country-name" required>
         </fieldset>
 
-        <button type="submit">Place order</button>
+        <button type="submit" data-en="Submit Order" data-ar="إرسال الطلب">Submit Order</button>
       </form>
     </section>
   </main>
 
   <script>
-    const productCards = [
-      ...document.querySelectorAll(".product-container")
-    ];
-    const totalDisplay = document.querySelector("#order-total");
-    const customerForm = document.querySelector("#customer-form");
+    const languageToggle = document.querySelector("#language-toggle");
 
-    const formatCurrency = (amount) =>
-      new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD"
-      }).format(amount);
+    languageToggle.addEventListener("click", () => {
+      const isEnglish = document.documentElement.lang === "en";
+      const nextLanguage = isEnglish ? "ar" : "en";
 
-    function getOrderItems() {
-      return productCards.map((card) => {
-        const input = card.querySelector('input[type="number"]');
-        const quantity = Math.max(1, Number.parseInt(input.value, 10) || 1);
-        const unitPrice = Number.parseFloat(card.dataset.price) || 0;
+      document.documentElement.lang = nextLanguage;
+      document.documentElement.dir = nextLanguage === "ar" ? "rtl" : "ltr";
 
-        return {
-          name: card.querySelector("h3").textContent.trim(),
-          quantity,
-          subtotal: unitPrice * quantity
-        };
+      document.querySelectorAll("[data-en][data-ar]").forEach((element) => {
+        element.textContent = element.dataset[nextLanguage];
       });
-    }
 
-    function updateOrderTotal() {
-      const total = getOrderItems().reduce(
-        (sum, item) => sum + item.subtotal,
-        0
-      );
-
-      totalDisplay.textContent = `Order total: ${formatCurrency(total)}`;
-    }
-
-    productCards.forEach((card) => {
-      const quantityInput = card.querySelector('input[type="number"]');
-      quantityInput.addEventListener("input", updateOrderTotal);
-      quantityInput.addEventListener("change", updateOrderTotal);
-    });
-
-    updateOrderTotal();
-
-    customerForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-
-      const customer = Object.fromEntries(new FormData(customerForm).entries());
-      const items = getOrderItems();
-      const total = items.reduce((sum, item) => sum + item.subtotal, 0);
-
-      const address = [
-        customer["street-address"],
-        customer["address-line-two"],
-        customer.city,
-        customer.region,
-        customer["postal-code"],
-        customer.country
-      ].filter(Boolean).join(", ");
-
-      const itemSummary = items
-        .filter((item) => item.quantity > 0)
-        .map((item) =>
-          `${item.name} × ${item.quantity}: ${formatCurrency(item.subtotal)}`
-        )
-        .join("\n");
-
-      alert(
-        `Order confirmed for ${customer["full-name"]}!\n\n` +
-        `Email: ${customer.email}\n` +
-        `Phone: ${customer.phone || "Not provided"}\n` +
-        `Delivery address: ${address}\n\n` +
-        `Items:\n${itemSummary}\n\n` +
-        `Order total: ${formatCurrency(total)}`
+      languageToggle.textContent = nextLanguage === "ar" ? "English" : "العربية";
+      languageToggle.setAttribute(
+        "aria-label",
+        nextLanguage === "ar" ? "Switch language to English" : "Switch language to Arabic"
       );
     });
   </script>
