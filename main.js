@@ -64,3 +64,52 @@ function renderDashboard(container) {
     refreshIcons();
   }, 150);
 }
+function navigate(tab) {
+  if (!TAB_TITLES[tab]) tab = "dashboard";
+  currentTab = tab;
+  location.hash = tab;
+
+  document.querySelectorAll(".nav-item").forEach(a => {
+    a.classList.toggle("active", a.dataset.tab === tab);
+  });
+  document.getElementById("pageTitle").textContent = TAB_TITLES[tab];
+  document.getElementById("topbarActions").innerHTML = "";
+
+  const content = document.getElementById("content");
+  switch (tab) {
+    case "dashboard":    renderDashboard(content); break;
+    case "products":     renderProducts(content); break;
+    case "warehouse":    renderWarehouse(content); break;
+    case "invoices":     renderInvoices(content); break;
+    case "quotations":   renderQuotations(content); break;
+    case "creditnotes":  renderCreditNotes(content); break;
+    case "accounts":     renderAccounts(content); break;
+    case "utilities":    renderUtilities(content); break;
+  }
+  refreshIcons();
+}
+function bindReset() {
+  document.getElementById("resetDataBtn").addEventListener("click", () => {
+    if (!confirm("Reset ALL data to sample state? This cannot be undone.")) return;
+    resetDB();
+    toast("Data reset", "success");
+    navigate("dashboard");
+  });
+}
+supermarket-erp/
+├── index.html          ← updated (fonts, lucide, chart.js)
+├── css/
+│   ├── style.css       ← append dark-mode + chart styles
+│   └── print.css
+├── js/
+│   ├── storage.js
+│   ├── products.js
+│   ├── warehouse.js
+│   ├── invoices.js
+│   ├── quotations.js
+│   ├── creditnotes.js
+│   ├── accounts.js
+│   ├── utilities.js
+│   ├── enhancements.js ← NEW
+│   └── app.js          ← updated renderDashboard + navigate
+└── README.md
