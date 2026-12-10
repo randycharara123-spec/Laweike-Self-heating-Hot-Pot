@@ -1,1 +1,68 @@
+<main>
+  <h1>Your Order</h1>
 
+  <section aria-labelledby="products-heading">
+    <h2 id="products-heading">Products</h2>
+
+    <article class="product-container">
+      <h3>Product One</h3>
+      <p>Description of the product.</p>
+      <p>Price: $19.99</p>
+      <label for="quantity-one">Quantity</label>
+      <input id="quantity-one" name="quantity-one" type="number" min="1" value="1">
+    </article>
+
+    <article class="product-container">
+      <h3>Product Two</h3>
+      <p>Description of the product.</p>
+      <p>Price: $29.99</p>
+      <label for="quantity-two">Quantity</label>
+      <input id="quantity-two" name="quantity-two" type="number" min="1" value="1">
+    </article>
+
+    <!-- Add another product-container article for each additional item. -->
+  </section>
+
+  <section aria-labelledby="customer-heading">
+    <h2 id="customer-heading">Customer Details and Address</h2>
+
+    <form action="#" method="post">
+      <fieldset>
+        <legend>Customer details</legend>
+
+        <label for="full-name">Full name</label>
+        <input id="full-name" name="full-name" type="text" autocomplete="name" required>
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" type="tel" autocomplete="tel">
+      </fieldset>
+
+      <fieldset>
+        <legend>Delivery address</legend>
+
+        <label for="street-address">Street address</label>
+        <input id="street-address" name="street-address" type="text" autocomplete="street-address" required>
+
+        <label for="address-line-two">Apartment, suite, etc. (optional)</label>
+        <input id="address-line-two" name="address-line-two" type="text" autocomplete="address-line2">
+
+        <label for="city">City</label>
+        <input id="city" name="city" type="text" autocomplete="address-level2" required>
+
+        <label for="region">State or region</label>
+        <input id="region" name="region" type="text" autocomplete="address-level1" required>
+
+        <label for="postal-code">Postal code</label>
+        <input id="postal-code" name="postal-code" type="text" autocomplete="postal-code" required>
+
+        <label for="country">Country</label>
+        <input id="country" name="country" type="text" autocomplete="country-name" required>
+      </fieldset>
+
+      <button type="submit">Place order</button>
+    </form>
+  </section>
+</main>
