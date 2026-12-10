@@ -1,6 +1,7 @@
-# Laweike Self-Heating Hot Pot
+# SuperMart ERP
 
-A static browser prototype for a SuperMart ERP-style interface.
+A dependency-free, browser-based ERP prototype for products, warehouse stock, invoices,
+quotations, credit notes, accounts, and utilities.
 
 ## Run locally
 
@@ -16,8 +17,21 @@ You can also open `index.html` directly, but a local HTTP server matches GitHub 
 
 ## Repository layout
 
-- `index.html` — page markup, navigation, and app shell
-- `style.css` — light/dark theme variables and interface styles
-- `main.js` — hash-based tab navigation and theme/reset controls
+- `index.html` - application shell
+- `css/style.css` - application styles and responsive layout
+- `css/print.css` - print and PDF styles
+- `js/storage.js` - sample data, persistence, and shared helpers
+- `js/auth.js` - local demo authentication
+- `js/products.js` - product CRUD
+- `js/warehouse.js` - stock movements and warehouse overview
+- `js/invoices.js` - invoice creation and management
+- `js/quotations.js` - quotation management
+- `js/creditnotes.js` - credit note management
+- `js/accounts.js` - customer accounts
+- `js/utilities.js` - expense tracking
+- `js/pdf.js` - printable document rendering
+- `js/enhancements.js` - theme, export/import, and shared UI helpers
+- `js/app.js` - navigation and dashboard
 
-This repository does not currently contain a `package.json`, build script, or test suite.
+This repository has no package.json, build step, or test suite. Data is stored in the
+browser's localStorage and can be exported or reset from the Utilities page.
