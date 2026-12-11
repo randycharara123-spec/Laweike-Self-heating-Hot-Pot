@@ -1,5 +1,6 @@
 const DB_KEY = "supermart-erp-db-v1";
 const DB_ARRAYS = ["products", "stockMoves", "invoices", "quotations", "creditNotes", "customers", "expenses"];
+const PRODUCT_LOCATIONS = ["Store", "Warehouse"];
 const now = () => new Date().toISOString().slice(0, 10);
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 function nextDocumentNumber(prefix, records) {
@@ -78,11 +79,17 @@ function validateDB(value) {
   }
   const TRANSACTION_TYPES = ["Return Sale", "Purchase", "Purchase Credit", "Return Purchase"];
   const normalized = {
-    products: records("products", (p) => ({
-      id: text(p, "id"), sku: text(p, "sku"), name: text(p, "name"), category: text(p, "category"),
-      cost: number(p, "cost"), price: number(p, "price"),
-      stock: number(p, "stock", { integer: true }), reorder: number(p, "reorder", { integer: true })
-    })),
+    products: records("products", (p) => {
+      const location = p.location === undefined ? "" : p.location;
+      if (location !== "" && !PRODUCT_LOCATIONS.includes(location)) {
+        throw new Error(`Invalid product location in ${p.id || "backup"}.`);
+      }
+      return {
+        id: text(p, "id"), sku: text(p, "sku"), name: text(p, "name"), category: text(p, "category"),
+        location, cost: number(p, "cost"), price: number(p, "price"),
+        stock: number(p, "stock", { integer: true }), reorder: number(p, "reorder", { integer: true })
+      };
+    }),
     stockMoves: records("stockMoves", (m) => ({
       id: text(m, "id"), date: text(m, "date"), product: text(m, "product"),
       type: text(m, "type"), qty: number(m, "qty", { minimum: -Number.MAX_VALUE, integer: true })

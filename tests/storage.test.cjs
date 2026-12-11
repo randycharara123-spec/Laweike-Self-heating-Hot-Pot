@@ -42,6 +42,21 @@ test("rejects duplicate product SKUs and invoice numbers in imported backups", (
   assert.throws(() => context.validateDB(another), /duplicate invoice number/);
 });
 
+test("product locations survive validation and legacy products remain unassigned", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  db.products[0].location = "Store";
+  db.products[1].location = "Warehouse";
+  const validated = context.validateDB(db);
+  assert.deepEqual(Array.from(validated.products, (product) => product.location), ["Store", "Warehouse", ""]);
+  assert.deepEqual(Array.from(context.validateDB(JSON.parse(JSON.stringify(validated))).products, (product) => product.location),
+    ["Store", "Warehouse", ""]);
+  db.products[2].location = "Other";
+  assert.throws(() => context.validateDB(db), /Invalid product location/);
+  db.products[2].location = null;
+  assert.throws(() => context.validateDB(db), /Invalid product location/);
+});
+
 test("calculates paid sales, cost, expenses, credits, and customer balances consistently", () => {
   const context = createContext();
   const db = context.sampleDB();
