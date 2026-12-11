@@ -6,21 +6,40 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
 
-test("profile page loads saved details and saves profile fields with derived initials", () => {
-  const saved = new Map();
+function setup(initial) {
+  const saved = new Map(initial ? [["smart-stock-profile", JSON.stringify(initial)]] : []);
   const messages = [];
-  const form = {
-    values: { name: "Jordan Lee", email: "jordan@example.com", initials: "" },
-    addEventListener(type, handler) { this[type] = handler; },
-    reportValidity() { return true; }
+  const readers = [];
+  const elements = {};
+  function element() {
+    return {
+      files: [], children: [], value: "",
+      addEventListener(type, handler) { this[type] = handler; },
+      replaceChildren() { this.children = []; this.textContent = ""; },
+      appendChild(child) { this.children.push(child); }
+    };
+  }
+  const form = element();
+  form.values = {
+    name: " Jordan Lee ", email: " jordan@example.com ", phone: " 555-0101 ",
+    jobTitle: " Manager ", staffId: " S-7 ", branch: " North ",
+    workSchedule: " Mon-Fri ", shiftNotes: " Close register "
   };
+  form.reportValidity = () => true;
+  elements.profileForm = form;
+  elements.profilePhoto = element();
+  elements.profileAvatarPreview = element();
+  elements.removeProfilePhoto = element();
   class TestFormData {
     constructor(formElement) { this.entries = Object.entries(formElement.values); }
     [Symbol.iterator]() { return this.entries[Symbol.iterator](); }
   }
+  class TestFileReader {
+    constructor() { readers.push(this); }
+    readAsDataURL(file) { this.file = file; }
+  }
   const context = vm.createContext({
-    console,
-    FormData: TestFormData,
+    console, FormData: TestFormData, FileReader: TestFileReader,
     localStorage: {
       getItem(key) { return saved.get(key) ?? null; },
       setItem(key, value) { saved.set(key, value); }
@@ -28,29 +47,67 @@ test("profile page loads saved details and saves profile fields with derived ini
     document: {
       addEventListener() {},
       querySelectorAll() { return []; },
-      getElementById(id) { return id === "profileForm" ? form : null; }
+      getElementById(id) { return elements[id]; },
+      createElement() { return element(); }
     },
-    window: { addEventListener() {} },
-    location: { hash: "" },
-    escapeHTML(value) { return String(value); },
-    toast(message) { messages.push(message); }
+    window: { addEventListener() {} }, location: { hash: "" },
+    escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      })[c]);
+    },
+    toast(message, type) { messages.push({ message, type }); }
   });
   vm.runInContext(source, context);
-
   const container = { innerHTML: "" };
-  context.renderProfile(container);
-  assert.match(container.innerHTML, /id="profileName"/);
-  assert.equal(vm.runInContext("TAB_TITLES.profile", context), "Profile");
+  const render = () => context.renderProfile(container);
+  const submit = () => form.submit({ preventDefault() {} });
+  return { saved, messages, readers, elements, container, render, submit, form };
+}
 
-  let prevented = false;
-  form.submit({ preventDefault() { prevented = true; } });
-
-  assert.equal(prevented, true);
-  assert.deepEqual(JSON.parse(saved.get("smart-stock-profile")), {
-    name: "Jordan Lee",
-    email: "jordan@example.com",
-    initials: "JL"
+test("saves all profile fields and photo and reloads them", () => {
+  const app = setup({ name: "Old name", email: "old@example.com", initials: "OL" });
+  app.render();
+  assert.match(app.container.innerHTML, /value="Old name"/);
+  assert.doesNotMatch(app.container.innerHTML, /profileInitials/);
+  app.elements.profilePhoto.files = [{ type: "image/png", size: 12 }];
+  app.elements.profilePhoto.change();
+  app.submit();
+  assert.equal(app.saved.get("smart-stock-profile").includes("Old name"), true);
+  assert.match(app.messages.at(-1).message, /wait/);
+  app.readers[0].result = "data:image/png;base64,YQ==";
+  app.readers[0].onload();
+  assert.equal(app.elements.profileAvatarPreview.children[0].src, app.readers[0].result);
+  app.submit();
+  assert.deepEqual(JSON.parse(app.saved.get("smart-stock-profile")), {
+    name: "Jordan Lee", email: "jordan@example.com", phone: "555-0101",
+    jobTitle: "Manager", staffId: "S-7", branch: "North", workSchedule: "Mon-Fri",
+    shiftNotes: "Close register", photo: "data:image/png;base64,YQ==", initials: "OL"
   });
-  assert.equal(messages.at(-1), "Profile saved");
-  assert.match(container.innerHTML, />JL</);
+  assert.match(app.container.innerHTML, /value="S-7"/);
+  assert.match(app.container.innerHTML, />Close register<\/textarea>/);
+  assert.equal(app.elements.profileAvatarPreview.children[0].src, app.readers[0].result);
+  assert.equal(app.messages.at(-1).message, "Profile saved");
+});
+
+test("rejects invalid photos, handles read errors and ignores stale reads after removal", () => {
+  const app = setup({ name: "Jordan", photo: "data:image/jpeg;base64,Yg==" });
+  app.render();
+  app.elements.profilePhoto.files = [{ type: "image/svg+xml", size: 1 }];
+  app.elements.profilePhoto.change();
+  assert.match(app.messages.at(-1).message, /Choose/);
+  app.elements.profilePhoto.files = [{ type: "image/png", size: 1024 * 1024 + 1 }];
+  app.elements.profilePhoto.change();
+  assert.match(app.messages.at(-1).message, /Choose/);
+  app.elements.profilePhoto.files = [{ type: "image/png", size: 1 }];
+  app.elements.profilePhoto.change();
+  app.readers[0].onerror();
+  assert.match(app.messages.at(-1).message, /Could not read/);
+  app.elements.profilePhoto.change();
+  app.elements.removeProfilePhoto.click();
+  app.readers[1].result = "data:image/png;base64,YQ==";
+  app.readers[1].onload();
+  app.submit();
+  assert.equal(JSON.parse(app.saved.get("smart-stock-profile")).photo, "");
+  assert.equal(app.elements.profileAvatarPreview.children.length, 0);
 });

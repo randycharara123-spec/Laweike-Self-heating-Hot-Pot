@@ -49,6 +49,10 @@ Data is stored in the browser's localStorage. Utilities provides JSON backup imp
 export; imports are validated before replacing current data. Resetting data restores the
 sample dataset.
 
+Profile details and the avatar photo are stored separately in this browser's localStorage,
+not in the Utilities backup. They are not synchronized across devices and can be lost when
+browser data is cleared. Avatar photos accept JPEG, PNG, and WebP files up to 1 MB.
+
 Run the focused data validation and accounting tests with:
 
 ```bash

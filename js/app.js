@@ -28,13 +28,14 @@ function renderDashboard(container) {
     </div>`;
 }
 function renderProfile(container) {
-  let profile={name:"",email:"",initials:""};
+  const fields=["name","email","phone","jobTitle","shiftNotes","staffId","branch","workSchedule","photo","initials"];
+  let profile=Object.fromEntries(fields.map((field)=>[field,""]));
   try {
     const saved=localStorage.getItem(PROFILE_KEY);
     if(saved){
       const parsed=JSON.parse(saved);
       if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Saved profile data is invalid.");
-      profile={name:String(parsed.name||""),email:String(parsed.email||""),initials:String(parsed.initials||"")};
+      fields.forEach((field)=>{profile[field]=typeof parsed[field]==="string"?parsed[field]:"";});
     }
   } catch(error) {
     console.error("Could not load profile.",error);
@@ -43,23 +44,84 @@ function renderProfile(container) {
   container.innerHTML=`
     <div class="panel"><div class="panel-header"><h2>Profile details</h2></div><div class="panel-body">
       <div class="profile-page-header">
-        <span id="profileAvatarPreview" class="profile-page-avatar">${escapeHTML(profile.initials||"U")}</span>
+        <span id="profileAvatarPreview" class="profile-page-avatar"></span>
         <div><h2>${escapeHTML(profile.name||"Your profile")}</h2><p>${escapeHTML(profile.email||"Add your contact details below.")}</p></div>
       </div>
       <form id="profileForm" class="form-grid">
         <div class="field"><label for="profileName">Name</label><input id="profileName" name="name" value="${escapeHTML(profile.name)}" required></div>
         <div class="field"><label for="profileEmail">Email</label><input id="profileEmail" name="email" type="email" value="${escapeHTML(profile.email)}"></div>
-        <div class="field"><label for="profileInitials">Avatar initials</label><input id="profileInitials" name="initials" value="${escapeHTML(profile.initials)}" maxlength="3"></div>
+        <div class="field"><label for="profilePhone">Phone Number</label><input id="profilePhone" name="phone" type="tel" value="${escapeHTML(profile.phone)}"></div>
+        <div class="field"><label for="profileJobTitle">Job Title</label><input id="profileJobTitle" name="jobTitle" value="${escapeHTML(profile.jobTitle)}"></div>
+        <div class="field"><label for="profileStaffId">Staff ID</label><input id="profileStaffId" name="staffId" value="${escapeHTML(profile.staffId)}"></div>
+        <div class="field"><label for="profileBranch">Assigned branch or location</label><input id="profileBranch" name="branch" value="${escapeHTML(profile.branch)}"></div>
+        <div class="field full"><label for="profileSchedule">Work schedule</label><textarea id="profileSchedule" name="workSchedule">${escapeHTML(profile.workSchedule)}</textarea></div>
+        <div class="field full"><label for="profileNotes">Shift Notes</label><textarea id="profileNotes" name="shiftNotes">${escapeHTML(profile.shiftNotes)}</textarea></div>
+        <div class="field full"><label for="profilePhoto">Avatar photo</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+          <small>JPEG, PNG or WebP, up to 1 MB. Changes are saved with your profile.</small>
+          <div><button class="btn btn-secondary btn-sm" type="button" id="removeProfilePhoto">Remove photo</button></div>
+        </div>
         <div class="field full"><button class="btn" type="submit">Save profile</button></div>
       </form>
     </div></div>`;
   const form=document.getElementById("profileForm");
+  const photoInput=document.getElementById("profilePhoto");
+  const preview=document.getElementById("profileAvatarPreview");
+  let photo=profile.photo;
+  let readVersion=0;
+  let reading=false;
+  const updatePreview=()=>{
+    preview.replaceChildren();
+    if(/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(photo)){
+      const image=document.createElement("img");
+      image.src=photo;
+      image.alt="Profile photo";
+      preview.appendChild(image);
+    } else {
+      preview.textContent=profile.initials||"U";
+    }
+  };
+  updatePreview();
+  photoInput.addEventListener("change",()=>{
+    const version=++readVersion;
+    const file=photoInput.files[0];
+    reading=false;
+    if(!file)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>1024*1024||file.size===0){
+      photoInput.value="";
+      toast("Choose a JPEG, PNG or WebP photo up to 1 MB.","error");
+      return;
+    }
+    reading=true;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      if(version!==readVersion)return;
+      reading=false;
+      photo=reader.result;
+      updatePreview();
+    };
+    reader.onerror=()=>{
+      if(version!==readVersion)return;
+      reading=false;
+      photoInput.value="";
+      toast("Could not read the selected photo.","error");
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById("removeProfilePhoto").addEventListener("click",()=>{
+    readVersion++;
+    reading=false;
+    photo="";
+    photoInput.value="";
+    updatePreview();
+  });
   form.addEventListener("submit",(event)=>{
     event.preventDefault();
     if(!form.reportValidity())return;
+    if(reading){toast("Please wait for the photo to finish loading.","error");return;}
     const data=Object.fromEntries(new FormData(form));
-    data.name=data.name.trim();data.email=data.email.trim();data.initials=data.initials.trim().toUpperCase();
-    if(!data.initials)data.initials=data.name.split(/\s+/).map((part)=>part[0]).join("").slice(0,3).toUpperCase();
+    Object.keys(data).forEach((field)=>{data[field]=data[field].trim();});
+    data.photo=photo;
+    data.initials=profile.initials||data.name.split(/\s+/).map((part)=>part[0]).join("").slice(0,3).toUpperCase();
     try {
       localStorage.setItem(PROFILE_KEY,JSON.stringify(data));
     } catch(error) {
