@@ -110,6 +110,11 @@ not in the Utilities backup. They are not synchronized across devices and can be
 browser data is cleared. Click the avatar to choose a JPEG, PNG, or WebP photo up to
 1 MB, then save the profile to keep it.
 
+The Profile page also includes a local-only demo chat. Messages remain in this browser;
+they are not sent to other people or devices, authenticated, encrypted, or included in
+Utilities backups. New chat labels fall back to English until translated. Do not enter
+confidential information.
+
 Run the focused data validation and accounting tests with:
 
 ```bash

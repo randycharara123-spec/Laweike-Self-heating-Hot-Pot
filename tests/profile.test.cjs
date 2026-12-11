@@ -11,6 +11,7 @@ function setup(initial) {
   const messages = [];
   const readers = [];
   const elements = {};
+  let failChatWrites = false;
   function element() {
     return {
       files: [], children: [], value: "",
@@ -31,6 +32,9 @@ function setup(initial) {
   elements.profilePhoto = element();
   elements.profilePhoto.click = () => { elements.profilePhoto.clicked = true; };
   elements.profileAvatarPreview = element();
+  for (const id of ["profileChatMessages", "profileChatForm", "profileChatInput", "profileChatSend"]) {
+    elements[id] = element();
+  }
   class TestFormData {
     constructor(formElement) { this.entries = Object.entries(formElement.values); }
     [Symbol.iterator]() { return this.entries[Symbol.iterator](); }
@@ -40,10 +44,13 @@ function setup(initial) {
     readAsDataURL(file) { this.file = file; }
   }
   const context = vm.createContext({
-    console, FormData: TestFormData, FileReader: TestFileReader,
+    console: { error() {} }, FormData: TestFormData, FileReader: TestFileReader,
     localStorage: {
       getItem(key) { return saved.get(key) ?? null; },
-      setItem(key, value) { saved.set(key, value); }
+      setItem(key, value) {
+        if (key === "smart-stock-profile-chat" && failChatWrites) throw new Error("storage unavailable");
+        saved.set(key, value);
+      }
     },
     document: {
       addEventListener() {},
@@ -63,7 +70,8 @@ function setup(initial) {
   const container = { innerHTML: "" };
   const render = () => context.renderProfile(container);
   const submit = () => form.submit({ preventDefault() {} });
-  return { saved, messages, readers, elements, container, render, submit, form };
+  return { saved, messages, readers, elements, container, render, submit, form,
+    failChatWrites() { failChatWrites = true; } };
 }
 
 test("saves all profile fields and photo and reloads them", () => {
@@ -118,4 +126,44 @@ test("rejects invalid photos, handles read errors and ignores older photo reads"
   app.submit();
   assert.equal(JSON.parse(app.saved.get("smart-stock-profile")).photo, "data:image/png;base64,Yw==");
   assert.equal(app.elements.profileAvatarPreview.children[0].src, "data:image/png;base64,Yw==");
+});
+
+test("local chat saves and reloads safely without changing profile data", () => {
+  const app = setup();
+  app.render();
+  const send = () => app.elements.profileChatForm.submit({ preventDefault() {} });
+  app.elements.profileChatInput.value = "  <script>hello</script>  ";
+  send();
+  assert.equal(app.elements.profileChatInput.value, "");
+  const messages = JSON.parse(app.saved.get("smart-stock-profile-chat"));
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].text, "<script>hello</script>");
+  assert.match(app.elements.profileChatMessages.innerHTML, /&lt;script&gt;hello&lt;\/script&gt;/);
+  assert.equal(app.saved.has("smart-stock-profile"), false);
+  app.render();
+  assert.match(app.elements.profileChatMessages.innerHTML, /&lt;script&gt;hello/);
+  app.elements.profileChatInput.value = "  ";
+  send();
+  assert.match(app.messages.at(-1).message, /Enter a message/);
+  assert.equal(JSON.parse(app.saved.get("smart-stock-profile-chat")).length, 1);
+});
+
+test("invalid saved chat is preserved and sending is disabled", () => {
+  const app = setup();
+  app.saved.set("smart-stock-profile-chat", "{broken");
+  app.render();
+  assert.equal(app.elements.profileChatSend.disabled, true);
+  assert.match(app.elements.profileChatMessages.textContent, /Could not load/);
+  assert.equal(app.saved.get("smart-stock-profile-chat"), "{broken");
+});
+
+test("chat save failure keeps the draft and reports the error", () => {
+  const app = setup();
+  app.render();
+  app.failChatWrites();
+  app.elements.profileChatInput.value = "draft";
+  app.elements.profileChatForm.submit({ preventDefault() {} });
+  assert.equal(app.elements.profileChatInput.value, "draft");
+  assert.equal(app.saved.has("smart-stock-profile-chat"), false);
+  assert.match(app.messages.at(-1).message, /Could not save/);
 });
