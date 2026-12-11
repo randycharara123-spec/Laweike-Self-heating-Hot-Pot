@@ -138,8 +138,10 @@ textarea { min-height: 90px; resize: vertical; }
 .profile-page-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
 .profile-page-avatar {
   display: grid; place-items: center; flex: 0 0 56px; width: 56px; height: 56px;
-  border-radius: 50%; overflow: hidden; background: rgba(99, 102, 241, .12); color: var(--primary); font-size: 20px; font-weight: 800;
+  padding: 0; border: 0; border-radius: 50%; overflow: hidden; cursor: pointer;
+  background: rgba(99, 102, 241, .12); color: var(--primary); font-size: 20px; font-weight: 800;
 }
+.profile-page-avatar:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 .profile-page-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile-page-header h2 { margin: 0 0 4px; }
 .profile-page-header p { margin: 0; color: var(--muted); }

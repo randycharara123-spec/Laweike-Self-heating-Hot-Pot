@@ -28,8 +28,8 @@ function setup(initial) {
   form.reportValidity = () => true;
   elements.profileForm = form;
   elements.profilePhoto = element();
+  elements.profilePhoto.click = () => { elements.profilePhoto.clicked = true; };
   elements.profileAvatarPreview = element();
-  elements.removeProfilePhoto = element();
   class TestFormData {
     constructor(formElement) { this.entries = Object.entries(formElement.values); }
     [Symbol.iterator]() { return this.entries[Symbol.iterator](); }
@@ -70,6 +70,11 @@ test("saves all profile fields and photo and reloads them", () => {
   app.render();
   assert.match(app.container.innerHTML, /value="Old name"/);
   assert.doesNotMatch(app.container.innerHTML, /profileInitials/);
+  assert.match(app.container.innerHTML, /<button[^>]+id="profileAvatarPreview"[^>]+aria-label="Change profile photo"/);
+  assert.match(app.container.innerHTML, /<input id="profilePhoto"[^>]+hidden/);
+  assert.doesNotMatch(app.container.innerHTML, /removeProfilePhoto/);
+  app.elements.profileAvatarPreview.click();
+  assert.equal(app.elements.profilePhoto.clicked, true);
   app.elements.profilePhoto.files = [{ type: "image/png", size: 12 }];
   app.elements.profilePhoto.change();
   app.submit();
@@ -90,7 +95,7 @@ test("saves all profile fields and photo and reloads them", () => {
   assert.equal(app.messages.at(-1).message, "Profile saved");
 });
 
-test("rejects invalid photos, handles read errors and ignores stale reads after removal", () => {
+test("rejects invalid photos, handles read errors and ignores older photo reads", () => {
   const app = setup({ name: "Jordan", photo: "data:image/jpeg;base64,Yg==" });
   app.render();
   app.elements.profilePhoto.files = [{ type: "image/svg+xml", size: 1 }];
@@ -104,10 +109,12 @@ test("rejects invalid photos, handles read errors and ignores stale reads after 
   app.readers[0].onerror();
   assert.match(app.messages.at(-1).message, /Could not read/);
   app.elements.profilePhoto.change();
-  app.elements.removeProfilePhoto.click();
+  app.elements.profilePhoto.change();
   app.readers[1].result = "data:image/png;base64,YQ==";
   app.readers[1].onload();
+  app.readers[2].result = "data:image/png;base64,Yw==";
+  app.readers[2].onload();
   app.submit();
-  assert.equal(JSON.parse(app.saved.get("smart-stock-profile")).photo, "");
-  assert.equal(app.elements.profileAvatarPreview.children.length, 0);
+  assert.equal(JSON.parse(app.saved.get("smart-stock-profile")).photo, "data:image/png;base64,Yw==");
+  assert.equal(app.elements.profileAvatarPreview.children[0].src, "data:image/png;base64,Yw==");
 });

@@ -44,8 +44,11 @@ function renderProfile(container) {
   container.innerHTML=`
     <div class="panel"><div class="panel-header"><h2>Profile details</h2></div><div class="panel-body">
       <div class="profile-page-header">
-        <span id="profileAvatarPreview" class="profile-page-avatar"></span>
-        <div><h2>${escapeHTML(profile.name||"Your profile")}</h2><p>${escapeHTML(profile.email||"Add your contact details below.")}</p></div>
+        <button type="button" id="profileAvatarPreview" class="profile-page-avatar" aria-label="Change profile photo" aria-describedby="profilePhotoHelp"></button>
+        <input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <div><h2>${escapeHTML(profile.name||"Your profile")}</h2><p>${escapeHTML(profile.email||"Add your contact details below.")}</p>
+          <small id="profilePhotoHelp">Click the avatar to change your photo. JPEG, PNG or WebP, up to 1 MB. Save your profile to keep changes.</small>
+        </div>
       </div>
       <form id="profileForm" class="form-grid">
         <div class="field"><label for="profileName">Name</label><input id="profileName" name="name" value="${escapeHTML(profile.name)}" required></div>
@@ -56,10 +59,6 @@ function renderProfile(container) {
         <div class="field"><label for="profileBranch">Assigned branch or location</label><input id="profileBranch" name="branch" value="${escapeHTML(profile.branch)}"></div>
         <div class="field full"><label for="profileSchedule">Work schedule</label><textarea id="profileSchedule" name="workSchedule">${escapeHTML(profile.workSchedule)}</textarea></div>
         <div class="field full"><label for="profileNotes">Shift Notes</label><textarea id="profileNotes" name="shiftNotes">${escapeHTML(profile.shiftNotes)}</textarea></div>
-        <div class="field full"><label for="profilePhoto">Avatar photo</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp">
-          <small>JPEG, PNG or WebP, up to 1 MB. Changes are saved with your profile.</small>
-          <div><button class="btn btn-secondary btn-sm" type="button" id="removeProfilePhoto">Remove photo</button></div>
-        </div>
         <div class="field full"><button class="btn" type="submit">Save profile</button></div>
       </form>
     </div></div>`;
@@ -81,13 +80,14 @@ function renderProfile(container) {
     }
   };
   updatePreview();
+  preview.addEventListener("click",()=>photoInput.click());
   photoInput.addEventListener("change",()=>{
     const version=++readVersion;
     const file=photoInput.files[0];
+    photoInput.value="";
     reading=false;
     if(!file)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>1024*1024||file.size===0){
-      photoInput.value="";
       toast("Choose a JPEG, PNG or WebP photo up to 1 MB.","error");
       return;
     }
@@ -106,13 +106,6 @@ function renderProfile(container) {
       toast("Could not read the selected photo.","error");
     };
     reader.readAsDataURL(file);
-  });
-  document.getElementById("removeProfilePhoto").addEventListener("click",()=>{
-    readVersion++;
-    reading=false;
-    photo="";
-    photoInput.value="";
-    updatePreview();
   });
   form.addEventListener("submit",(event)=>{
     event.preventDefault();

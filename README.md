@@ -51,7 +51,8 @@ sample dataset.
 
 Profile details and the avatar photo are stored separately in this browser's localStorage,
 not in the Utilities backup. They are not synchronized across devices and can be lost when
-browser data is cleared. Avatar photos accept JPEG, PNG, and WebP files up to 1 MB.
+browser data is cleared. Click the avatar to choose a JPEG, PNG, or WebP photo up to
+1 MB, then save the profile to keep it.
 
 Run the focused data validation and accounting tests with:
 
