@@ -1,6 +1,13 @@
 const DB_KEY = "supermart-erp-db-v1";
+const DB_ARRAYS = ["products", "stockMoves", "invoices", "quotations", "creditNotes", "customers", "expenses"];
 const now = () => new Date().toISOString().slice(0, 10);
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+function nextDocumentNumber(prefix, records) {
+  const used = new Set(records.map((record) => record.number.trim().toLowerCase()));
+  let sequence = 1001;
+  while (used.has(`${prefix}-${sequence}`.toLowerCase())) sequence += 1;
+  return `${prefix}-${sequence}`;
+}
 
 function sampleDB() {
   return {
@@ -27,16 +34,153 @@ let DB = loadDB();
 function loadDB() {
   try {
     const saved = localStorage.getItem(DB_KEY);
-    return saved ? JSON.parse(saved) : sampleDB();
-  } catch (_) {
+    return saved ? validateDB(JSON.parse(saved)) : validateDB(sampleDB());
+  } catch (error) {
+    console.error("Could not load saved ERP data; using sample data.", error);
+    if (typeof document !== "undefined" && document.getElementById("toast")) {
+      toast("Saved data could not be loaded. Sample data is shown; the saved copy was not changed.", "error");
+    }
     return sampleDB();
   }
 }
-function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+function validateDB(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Backup must contain a database object.");
+  }
+  for (const key of DB_ARRAYS) {
+    if (!Array.isArray(value[key])) throw new Error(`Backup field "${key}" must be an array.`);
+  }
+  const text = (entry, field, required = true) => {
+    if (entry[field] == null && !required) return "";
+    if (typeof entry[field] !== "string" || (required && !entry[field].trim())) {
+      throw new Error(`Invalid "${field}" value in ${entry.id || "backup record"}.`);
+    }
+    return entry[field];
+  };
+  const number = (entry, field, { required = true, minimum = 0, integer = false } = {}) => {
+    const result = entry[field];
+    if (result == null && !required) return 0;
+    if (typeof result !== "number" || !Number.isFinite(result) || result < minimum ||
+        (integer && !Number.isSafeInteger(result))) {
+      throw new Error(`Invalid "${field}" value in ${entry.id || "backup record"}.`);
+    }
+    return result;
+  };
+  const records = (key, validate) => value[key].map((record) => {
+    if (!record || typeof record !== "object" || Array.isArray(record)) {
+      throw new Error(`Invalid record in "${key}".`);
+    }
+    return validate(record);
+  });
+  const normalized = {
+    products: records("products", (p) => ({
+      id: text(p, "id"), sku: text(p, "sku"), name: text(p, "name"), category: text(p, "category"),
+      cost: number(p, "cost"), price: number(p, "price"),
+      stock: number(p, "stock", { integer: true }), reorder: number(p, "reorder", { integer: true })
+    })),
+    stockMoves: records("stockMoves", (m) => ({
+      id: text(m, "id"), date: text(m, "date"), product: text(m, "product"),
+      type: text(m, "type"), qty: number(m, "qty", { minimum: -Number.MAX_VALUE, integer: true })
+    })),
+    invoices: records("invoices", (i) => {
+      if (!Array.isArray(i.items)) throw new Error(`Invoice ${i.id || ""} must have an items array.`);
+      if (!["Draft", "Sent", "Paid"].includes(i.status)) throw new Error(`Invalid invoice status in ${i.id || "backup"}.`);
+      return {
+        id: text(i, "id"), number: text(i, "number"), customer: text(i, "customer"), date: text(i, "date"),
+        status: i.status, total: number(i, "total"),
+        items: i.items.map((item) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) {
+            throw new Error(`Invalid line item in invoice ${i.id || ""}.`);
+          }
+          return {
+            productId: text(item, "productId", false), name: text(item, "name"),
+            qty: number(item, "qty", { minimum: Number.MIN_VALUE, integer: true }),
+            price: number(item, "price"), cost: item.cost == null ? null : number(item, "cost")
+          };
+        })
+      };
+    }),
+    quotations: records("quotations", (q) => ({
+      id: text(q, "id"), number: text(q, "number"), customer: text(q, "customer"),
+      date: text(q, "date", false), expiry: text(q, "expiry", false), status: text(q, "status", false),
+      total: number(q, "total"), notes: text(q, "notes", false)
+    })),
+    creditNotes: records("creditNotes", (c) => ({
+      id: text(c, "id"), number: text(c, "number"), customer: text(c, "customer"),
+      date: text(c, "date"), amount: number(c, "amount"), reason: text(c, "reason", false)
+    })),
+    customers: records("customers", (c) => ({
+      id: text(c, "id"), name: text(c, "name"), email: text(c, "email", false),
+      phone: text(c, "phone", false), balance: number(c, "balance", { required: false })
+    })),
+    expenses: records("expenses", (e) => ({
+      id: text(e, "id"), description: text(e, "description"), date: text(e, "date"),
+      category: text(e, "category"), amount: number(e, "amount")
+    }))
+  };
+  normalized.invoices.forEach((invoice) => invoice.items.forEach((item) => {
+    const product = normalized.products.find((candidate) =>
+      (item.productId && candidate.id === item.productId) || candidate.name === item.name
+    );
+    if (!item.productId && product) item.productId = product.id;
+    if (item.cost == null) item.cost = product?.cost ?? 0;
+  }));
+  const assertUnique = (items, key, label) => {
+    const seen = new Set();
+    items.forEach((item) => {
+      const value = item[key].trim().toLowerCase();
+      if (seen.has(value)) throw new Error(`Backup contains a duplicate ${label}: "${item[key]}".`);
+      seen.add(value);
+    });
+  };
+  for (const key of DB_ARRAYS) assertUnique(normalized[key], "id", `${key} ID`);
+  assertUnique(normalized.products, "sku", "product SKU");
+  assertUnique(normalized.invoices, "number", "invoice number");
+  assertUnique(normalized.quotations, "number", "quotation number");
+  assertUnique(normalized.creditNotes, "number", "credit note number");
+  assertUnique(normalized.customers, "name", "customer name");
+  return normalized;
+}
+function saveDB() {
+  try {
+    DB = validateDB(DB);
+    localStorage.setItem(DB_KEY, JSON.stringify(DB));
+  } catch (error) {
+    console.error("Could not save ERP data.", error);
+    toast(`Could not save data: ${error.message}`, "error");
+    throw error;
+  }
+}
 function resetDB() {
   DB = sampleDB();
   saveDB();
   return DB;
+}
+function recordStockMovement(product, type, quantity, date = now()) {
+  const trackedProduct = product && DB.products.find((item) => item.id === product.id);
+  if (!trackedProduct) {
+    throw new Error("Choose a valid product.");
+  }
+  if (!Number.isSafeInteger(quantity) || quantity < 0 ||
+      (type !== "Adjustment" && quantity < 1)) {
+    throw new Error("Quantity must be a valid whole number.");
+  }
+  let delta;
+  if (type === "Stock in") delta = quantity;
+  else if (type === "Stock out" || type === "Invoice") delta = -quantity;
+  else if (type === "Adjustment") delta = quantity - trackedProduct.stock;
+  else throw new Error("Unknown stock movement type.");
+  if ((type === "Stock out" || type === "Invoice") && quantity > trackedProduct.stock) {
+    throw new Error("The movement cannot exceed the available stock.");
+  }
+  if (delta === 0) throw new Error("The movement does not change stock.");
+  const nextStock = trackedProduct.stock + delta;
+  if (!Number.isSafeInteger(nextStock) || nextStock < 0) {
+    throw new Error("The resulting stock level is outside the supported range.");
+  }
+  trackedProduct.stock = nextStock;
+  DB.stockMoves.push({ id: uid("SM"), date, product: trackedProduct.name, type, qty: delta });
+  return delta;
 }
 function money(value) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value) || 0);
@@ -49,6 +193,36 @@ function escapeHTML(value) {
 function formatDate(value) {
   if (!value) return "";
   return new Date(`${value}T00:00:00`).toLocaleDateString();
+}
+function getCustomerBalance(name) {
+  const customerName = String(name).trim().toLowerCase();
+  const invoices = DB.invoices
+    .filter((invoice) => invoice.customer.trim().toLowerCase() === customerName && invoice.status === "Sent")
+    .reduce((sum, invoice) => sum + invoice.total, 0);
+  const credits = DB.creditNotes
+    .filter((credit) => credit.customer.trim().toLowerCase() === customerName)
+    .reduce((sum, credit) => sum + credit.amount, 0);
+  return invoices - credits;
+}
+function getFinancialSummary() {
+  const paidInvoices = DB.invoices.filter((invoice) => invoice.status === "Paid");
+  const paidSales = paidInvoices.reduce((sum, invoice) => sum + invoice.total, 0);
+  const creditNotes = DB.creditNotes.reduce((sum, credit) => sum + credit.amount, 0);
+  const costOfGoods = paidInvoices.reduce((invoiceSum, invoice) => invoiceSum + invoice.items.reduce((itemSum, item) => {
+    const product = DB.products.find((candidate) => candidate.id === item.productId || candidate.name === item.name);
+    const unitCost = item.cost ?? product?.cost ?? 0;
+    return itemSum + unitCost * item.qty;
+  }, 0), 0);
+  const expenses = DB.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  return {
+    sales: paidSales - creditNotes,
+    creditNotes,
+    costOfGoods,
+    expenses,
+    profit: paidSales - creditNotes - costOfGoods - expenses,
+    outstanding: DB.invoices.filter((invoice) => invoice.status === "Sent").reduce((sum, invoice) => sum + invoice.total, 0),
+    drafts: DB.invoices.filter((invoice) => invoice.status === "Draft").reduce((sum, invoice) => sum + invoice.total, 0)
+  };
 }
 function toast(message, type = "") {
   const element = document.getElementById("toast");
@@ -68,6 +242,9 @@ function closeModal() {
 }
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("modalClose").addEventListener("click", closeModal);
+  document.getElementById("modalFooter").addEventListener("click", (event) => {
+    if (event.target.closest("[data-close-modal]")) closeModal();
+  });
   document.getElementById("modalBackdrop").addEventListener("click", (event) => {
     if (event.target.id === "modalBackdrop") closeModal();
   });

@@ -19,10 +19,35 @@ function updateThemeLabel() {
 }
 function exportDB() {
   const blob = new Blob([JSON.stringify(DB,null,2)], { type:"application/json" });
-  const link=document.createElement("a"); link.href=URL.createObjectURL(blob); link.download=`supermart-backup-${now()}.json`; link.click(); URL.revokeObjectURL(link.href);
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download=`supermart-backup-${now()}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 function importDB(file) {
+  if (!file) return;
   const reader=new FileReader();
-  reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.products||!data.invoices)throw new Error("Invalid backup");DB=data;saveDB();navigate(location.hash.slice(1)||"dashboard");toast("Backup imported","success");}catch(error){toast(error.message,"error");}};
+  reader.onload=()=>{
+    let imported;
+    try {
+      imported = validateDB(JSON.parse(reader.result));
+    } catch (error) {
+      toast(`Backup was not imported: ${error.message}`,"error");
+      return;
+    }
+    const previous = DB;
+    DB = imported;
+    try {
+      saveDB();
+    } catch (error) {
+      DB = previous;
+      toast(`Backup was not imported: ${error.message}`,"error");
+      return;
+    }
+    navigate(location.hash.slice(1)||"dashboard");
+    toast("Backup imported","success");
+  };
+  reader.onerror=()=>toast("Could not read the selected backup file.","error");
   reader.readAsText(file);
 }

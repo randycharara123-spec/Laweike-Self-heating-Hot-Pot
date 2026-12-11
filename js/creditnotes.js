@@ -4,14 +4,16 @@ function renderCreditNotes(container) {
     openModal("New credit note", `
       <form id="creditForm" class="form-grid">
         <div class="field"><label>Customer</label><input name="customer" required></div>
-        <div class="field"><label>Date</label><input name="date" type="date" value="${now()}"></div>
-        <div class="field full"><label>Amount</label><input name="amount" type="number" min="0" step=".01" required></div>
+        <div class="field"><label>Date</label><input name="date" type="date" value="${now()}" required></div>
+        <div class="field full"><label>Amount</label><input name="amount" type="number" min=".01" step=".01" required></div>
         <div class="field full"><label>Reason</label><textarea name="reason"></textarea></div>
-      </form>`, `<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn" id="saveCreditBtn">Save</button>`);
+      </form>`, `<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveCreditBtn">Save</button>`);
     document.getElementById("saveCreditBtn").addEventListener("click", () => {
       const form=document.getElementById("creditForm"); if(!form.reportValidity())return;
-      const data=Object.fromEntries(new FormData(form)); data.amount=Number(data.amount);
-      DB.creditNotes.push({id:uid("CN"),number:`CN-${1000+DB.creditNotes.length+1}`,...data});
+      const data=Object.fromEntries(new FormData(form));
+      data.customer=data.customer.trim();data.reason=data.reason.trim();data.amount=Number(data.amount);
+      if(!data.customer){toast("Customer name is required.","error");return;}
+      DB.creditNotes.push({id:uid("CN"),number:nextDocumentNumber("CN",DB.creditNotes),...data});
       saveDB();closeModal();navigate("creditnotes");toast("Credit note saved","success");
     });
   });

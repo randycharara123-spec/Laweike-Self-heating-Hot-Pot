@@ -3,6 +3,11 @@
 A dependency-free, browser-based ERP prototype for products, warehouse stock, invoices,
 quotations, credit notes, accounts, and utilities.
 
+> **Demo limitation:** this is a local-only prototype, not a production accounting or
+> inventory system. The continue screen is an acknowledgement, not authentication.
+> Data is stored in browser localStorage and is not encrypted, synchronized, or protected
+> from other users of the same browser profile. Do not enter real customer or financial data.
+
 ## Run locally
 
 The project has no build step or package dependencies. Serve the repository root with Python:
@@ -21,7 +26,7 @@ You can also open `index.html` directly, but a local HTTP server matches GitHub 
 - `css/style.css` - application styles and responsive layout
 - `css/print.css` - print and PDF styles
 - `js/storage.js` - sample data, persistence, and shared helpers
-- `js/auth.js` - local demo authentication
+- `js/auth.js` - demo-only data/security notice
 - `js/products.js` - product CRUD
 - `js/warehouse.js` - stock movements and warehouse overview
 - `js/invoices.js` - invoice creation and management
@@ -32,6 +37,20 @@ You can also open `index.html` directly, but a local HTTP server matches GitHub 
 - `js/pdf.js` - printable document rendering
 - `js/enhancements.js` - theme, export/import, and shared UI helpers
 - `js/app.js` - navigation and dashboard
+- `tests/storage.test.cjs` - backup validation, inventory, and accounting tests
 
-This repository has no package.json, build step, or test suite. Data is stored in the
-browser's localStorage and can be exported or reset from the Utilities page.
+Invoices in `Draft` status do not change stock. Saving an invoice as `Sent` or `Paid`
+deducts stock and records a signed movement; insufficient stock is rejected. Customer
+balances include sent invoices less credit notes. The dashboard counts paid invoices,
+subtracts credit notes, and estimates profit after item cost and expenses; it is not a
+substitute for a formal accounting ledger.
+
+Data is stored in the browser's localStorage. Utilities provides JSON backup import and
+export; imports are validated before replacing current data. Resetting data restores the
+sample dataset.
+
+Run the focused data validation and accounting tests with:
+
+```bash
+node --test tests/storage.test.cjs
+```

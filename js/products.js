@@ -22,8 +22,8 @@ function productRows(query = "") {
     <tr><td>${escapeHTML(p.sku)}</td><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.category)}</td>
     <td class="text-right">${money(p.cost)}</td><td class="text-right">${money(p.price)}</td>
     <td class="text-right">${p.stock}</td><td class="text-right">
-      <button class="btn btn-secondary btn-sm" data-edit-product="${p.id}">Edit</button>
-      <button class="btn btn-danger btn-sm" data-delete-product="${p.id}">Delete</button>
+      <button class="btn btn-secondary btn-sm" data-edit-product="${escapeHTML(p.id)}">Edit</button>
+      <button class="btn btn-danger btn-sm" data-delete-product="${escapeHTML(p.id)}">Delete</button>
     </td></tr>`).join("") || `<tr><td colspan="7" class="empty">No products found</td></tr>`;
 }
 document.addEventListener("click", (event) => {
@@ -50,12 +50,23 @@ function editProduct(product) {
       <div class="field"><label>Price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
       <div class="field"><label>Opening stock</label><input name="stock" type="number" min="0" value="${p.stock}"></div>
     </form>`,
-    `<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn" id="saveProductBtn">Save</button>`);
+    `<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveProductBtn">Save</button>`);
   document.getElementById("saveProductBtn").addEventListener("click", () => {
     const form = document.getElementById("productForm");
     if (!form.reportValidity()) return;
     const data = Object.fromEntries(new FormData(form));
     data.cost = Number(data.cost); data.price = Number(data.price); data.stock = Number(data.stock); data.reorder = Number(data.reorder);
+    data.sku = data.sku.trim();
+    data.name = data.name.trim();
+    data.category = data.category.trim();
+    if (!data.sku || !data.name || !data.category) {
+      toast("SKU, name, and category are required.", "error");
+      return;
+    }
+    if (DB.products.some((item) => item.id !== product?.id && item.sku.toLowerCase() === data.sku.toLowerCase())) {
+      toast("That SKU is already in use.", "error");
+      return;
+    }
     if (product) Object.assign(product, data);
     else DB.products.push({ id: uid("P"), ...data });
     saveDB(); closeModal(); navigate("products"); toast("Product saved", "success");

@@ -4,14 +4,16 @@ function renderQuotations(container) {
     openModal("New quotation", `
       <form id="quoteForm" class="form-grid">
         <div class="field"><label>Customer</label><input name="customer" required></div>
-        <div class="field"><label>Valid until</label><input name="expiry" type="date" value="${now()}"></div>
-        <div class="field full"><label>Amount</label><input name="total" type="number" min="0" step=".01" required></div>
+        <div class="field"><label>Valid until</label><input name="expiry" type="date" value="${now()}" required></div>
+        <div class="field full"><label>Amount</label><input name="total" type="number" min=".01" step=".01" required></div>
         <div class="field full"><label>Notes</label><textarea name="notes"></textarea></div>
-      </form>`, `<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn" id="saveQuoteBtn">Save</button>`);
+      </form>`, `<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveQuoteBtn">Save</button>`);
     document.getElementById("saveQuoteBtn").addEventListener("click", () => {
       const form=document.getElementById("quoteForm"); if(!form.reportValidity())return;
-      const data=Object.fromEntries(new FormData(form)); data.total=Number(data.total);
-      DB.quotations.push({id:uid("Q"),number:`QUO-${1000+DB.quotations.length+1}`,date:now(),status:"Draft",...data});
+      const data=Object.fromEntries(new FormData(form));
+      data.customer=data.customer.trim();data.notes=data.notes.trim();data.total=Number(data.total);
+      if(!data.customer){toast("Customer name is required.","error");return;}
+      DB.quotations.push({id:uid("Q"),number:nextDocumentNumber("QUO",DB.quotations),date:now(),status:"Draft",...data});
       saveDB();closeModal();navigate("quotations");toast("Quotation saved","success");
     });
   });
