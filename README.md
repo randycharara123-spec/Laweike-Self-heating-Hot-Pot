@@ -59,7 +59,7 @@ The interface uses the bundled MIT-licensed i18next 25.8.18 library.
 
 Invoices in `Draft` status do not change stock. Saving an invoice as `Sent` or `Paid`
 deducts stock and records a signed movement; insufficient stock is rejected. Customer
-balances include sent invoices less credit notes. The dashboard counts paid invoices,
+balances are described under Customer accounts. The dashboard counts paid invoices,
 excluding invoice tax, subtracts credit notes, and estimates profit after item cost and expenses; it is not a
 substitute for a formal accounting ledger.
 
@@ -96,3 +96,15 @@ Run the focused data validation and accounting tests with:
 ```bash
 node --test tests/storage.test.cjs
 ```
+
+## Customer accounts
+
+Customers have a name, phone, and optional email. Each account shows Debit, Credit,
+Amount paid, and Remaining balance, calculated from records rather than stored. Sent or
+paid invoices debit the account on the invoice date; receipts credit it on the receipt
+date, and paid invoices and credit notes also credit it. Drafts are ignored. Amount paid
+is receipts plus paid invoices, so a receipt recorded for an invoice already marked Paid
+credits it twice. Receipts do not change invoice status. The Statement button shows a
+day-by-day running balance. Records are matched by customer name, and recording an invoice
+or receipt for a new name creates the customer. New interface text falls back to English
+until translated.

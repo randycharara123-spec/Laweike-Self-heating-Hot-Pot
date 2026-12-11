@@ -197,7 +197,7 @@ function editInvoice() {
     try {
       if (data.status !== "Draft") quantities.forEach((qty, id) => recordStockMovement(DB.products.find((product) => product.id === id), "Invoice", qty, data.date));
       if (!DB.customers.some((item) => item.name.trim().toLowerCase() === customer.toLowerCase())) {
-        DB.customers.push({ id: uid("C"), name: customer, email: data.customerEmail.trim(), phone: data.customerPhone.trim(), balance: 0 });
+        DB.customers.push({ id: uid("C"), name: customer, email: data.customerEmail.trim(), phone: data.customerPhone.trim() });
       }
       DB.invoices.push(invoice);
       saveDB();

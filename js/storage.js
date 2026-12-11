@@ -25,8 +25,8 @@ function sampleDB() {
     quotations: [],
     creditNotes: [],
     customers: [
-      { id: uid("C"), name: "Green Market", email: "orders@greenmarket.example", phone: "555-0101", balance: 0 },
-      { id: uid("C"), name: "City Corner", email: "hello@citycorner.example", phone: "555-0102", balance: 0 }
+      { id: uid("C"), name: "Green Market", email: "orders@greenmarket.example", phone: "555-0101" },
+      { id: uid("C"), name: "City Corner", email: "hello@citycorner.example", phone: "555-0102" }
     ],
     expenses: [],
     transactions: []
@@ -266,15 +266,40 @@ function formatDate(value) {
   if (!value) return "";
   return new Date(`${value}T00:00:00`).toLocaleDateString();
 }
-function getCustomerBalance(name) {
+function getCustomerLedger(name) {
   const customerName = String(name).trim().toLowerCase();
-  const invoices = DB.invoices
-    .filter((invoice) => invoice.customer.trim().toLowerCase() === customerName && invoice.status === "Sent")
-    .reduce((sum, invoice) => sum + invoice.total, 0);
-  const credits = DB.creditNotes
-    .filter((credit) => credit.customer.trim().toLowerCase() === customerName)
-    .reduce((sum, credit) => sum + credit.amount, 0);
-  return invoices - credits;
+  const matches = (record) => record.customer.trim().toLowerCase() === customerName;
+  const issued = DB.invoices.filter((invoice) => matches(invoice) && (invoice.status === "Sent" || invoice.status === "Paid"));
+  const receipts = DB.receipts.filter(matches);
+  const credits = DB.creditNotes.filter(matches);
+  const sum = (rows, field = "amount") => rows.reduce((total, row) => total + row[field], 0);
+  const debit = sum(issued, "total");
+  const amountPaid = sum(receipts) + sum(issued.filter((invoice) => invoice.status === "Paid"), "total");
+  const credit = amountPaid + sum(credits);
+  const entries = [
+    ...issued.map((row) => ({ date: row.date, type: "Invoice", number: row.number, debit: row.total, credit: 0 })),
+    ...issued.filter((row) => row.status === "Paid").map((row) => ({ date: row.date, type: "Paid invoice", number: row.number, debit: 0, credit: row.total })),
+    ...receipts.map((row) => ({ date: row.date, type: "Receipt", number: row.number, debit: 0, credit: row.amount })),
+    ...credits.map((row) => ({ date: row.date, type: "Credit note", number: row.number, debit: 0, credit: row.amount }))
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  return { debit, credit, amountPaid, remaining: Math.round((debit - credit) * 100) / 100, entries };
+}
+function getCustomerStatement(name) {
+  const days = new Map();
+  let running = 0;
+  for (const entry of getCustomerLedger(name).entries) {
+    const day = days.get(entry.date) || { date: entry.date, debit: 0, credit: 0 };
+    day.debit += entry.debit;
+    day.credit += entry.credit;
+    days.set(entry.date, day);
+  }
+  return [...days.values()].map((day) => {
+    running = Math.round((running + day.debit - day.credit) * 100) / 100;
+    return { ...day, balance: running };
+  });
+}
+function getCustomerBalance(name) {
+  return getCustomerLedger(name).remaining;
 }
 function getFinancialSummary() {
   const paidInvoices = DB.invoices.filter((invoice) => invoice.status === "Paid");

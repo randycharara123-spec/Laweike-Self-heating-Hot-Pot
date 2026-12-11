@@ -69,7 +69,7 @@ test("receipt records survive validation and older backups remain compatible", (
   db.receipts = [receipt];
   assert.deepEqual(JSON.parse(JSON.stringify(context.validateDB(db).receipts)), [receipt]);
   context.testDB = context.validateDB(db);
-  assert.equal(vm.runInContext('DB = testDB; getCustomerBalance("Green Market")', context), 0);
+  assert.equal(vm.runInContext('DB = testDB; getCustomerBalance("Green Market")', context), -25.5);
   assert.equal(vm.runInContext("getFinancialSummary().sales", context), 96);
   db.receipts.push({ ...receipt, id: "r2", number: "rct-1001" });
   assert.throws(() => context.validateDB(db), /duplicate receipt number/);
@@ -234,4 +234,24 @@ test("product details and price tiers survive validation and legacy products rem
   assert.throws(() => context.validateDB(db), /price/);
   db.products[0].priceTiers = {};
   assert.throws(() => context.validateDB(db), /price tiers/);
+});
+
+test("customer ledger debits issued invoices and credits receipts by date", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  const invoice = (id, status, date, total) => ({ id, number: id, customer: "Green Market", date, status, total, items: [] });
+  db.invoices = [invoice("a", "Sent", "2026-02-01", 100), invoice("b", "Draft", "2026-02-01", 40),
+    invoice("c", "Paid", "2026-02-03", 30), invoice("d", "Sent", "2026-02-03", 20)];
+  db.creditNotes = [{ id: "cn", number: "CN-1", customer: "Green Market", date: "2026-02-04", amount: 5, reason: "" }];
+  db.receipts = [{ id: "r", number: "RCT-1", date: "2026-02-03", customer: " green market ", amount: 60, paymentMethod: "Cash", signature: "J" }];
+  context.testDB = context.validateDB(db);
+  const ledger = JSON.parse(JSON.stringify(vm.runInContext('DB = testDB; getCustomerLedger("Green Market")', context)));
+  delete ledger.entries;
+  assert.deepEqual(ledger, { debit: 150, credit: 95, amountPaid: 90, remaining: 55 });
+  const days = JSON.parse(JSON.stringify(vm.runInContext('getCustomerStatement("Green Market")', context)));
+  assert.deepEqual(days, [
+    { date: "2026-02-01", debit: 100, credit: 0, balance: 100 },
+    { date: "2026-02-03", debit: 50, credit: 90, balance: 60 },
+    { date: "2026-02-04", debit: 0, credit: 5, balance: 55 }
+  ]);
 });

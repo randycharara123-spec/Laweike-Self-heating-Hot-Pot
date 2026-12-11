@@ -261,5 +261,14 @@
   "The print window was blocked by the browser.": "The print window was blocked by the browser.",
   "Could not change language: {{error}}": "Could not change language: {{error}}",
   "Could not read the language preference: {{error}}": "Could not read the language preference: {{error}}",
-  "Could not save the language preference: {{error}}": "Could not save the language preference: {{error}}"
+  "Could not save the language preference: {{error}}": "Could not save the language preference: {{error}}",
+  "Customer phone is required.": "Customer phone is required.",
+  "Debit": "Debit",
+  "Credit": "Credit",
+  "Remaining balance": "Remaining balance",
+  "Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.": "Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.",
+  "Receipts credit the customer's account on the receipt date. They do not mark invoices as paid or change accounting totals.": "Receipts credit the customer's account on the receipt date. They do not mark invoices as paid or change accounting totals.",
+  "Statement": "Statement",
+  "No activity yet": "No activity yet",
+  "Daily statement": "Daily statement"
 }

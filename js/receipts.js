@@ -3,7 +3,7 @@ function renderReceipts(container) {
     <div class="panel">
       <div class="panel-header"><h2 data-i18n="New receipt">New receipt</h2></div>
       <div class="panel-body">
-        <p class="muted" data-i18n="Receipts are standalone records and do not update invoices, balances, or accounting totals.">Receipts are standalone records and do not update invoices, balances, or accounting totals.</p>
+        <p class="muted" data-i18n="Receipts credit the customer's account on the receipt date. They do not mark invoices as paid or change accounting totals.">Receipts credit the customer's account on the receipt date. They do not mark invoices as paid or change accounting totals.</p>
         <form id="receiptForm" class="form-grid">
           <div class="field"><label for="receiptDate" data-i18n="Date">Date</label><input id="receiptDate" name="date" type="date" value="${now()}" required></div>
           <div class="field"><label for="receiptCustomer" data-i18n="Customer">Customer</label><input id="receiptCustomer" name="customer" list="receiptCustomers" required>
@@ -42,7 +42,11 @@ function renderReceipts(container) {
       date: data.date, customer, amount: Number(data.amount), paymentMethod: data.paymentMethod, signature
     };
     const previous = DB;
-    DB = { ...DB, receipts: [...DB.receipts, receipt] };
+    const known = DB.customers.some((item) => item.name.trim().toLowerCase() === customer.toLowerCase());
+    DB = {
+      ...DB, receipts: [...DB.receipts, receipt],
+      customers: known ? DB.customers : [...DB.customers, { id: uid("C"), name: customer, email: "", phone: "" }]
+    };
     try {
       saveDB();
     } catch (error) {
