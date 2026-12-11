@@ -27,7 +27,7 @@ are loaded using fetch, which browsers commonly block for local files.
 
 ## Languages
 
-Use the language selector in the top bar (or an open dialog) to switch the interface
+Use the language selector on the Dashboard to switch the interface
 immediately. The choice is saved in this browser. User-entered names and other data are
 not translated. The interface supports these 50 language codes:
 

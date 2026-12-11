@@ -49,13 +49,15 @@
     <main class="main">
       <header class="topbar">
         <h1 id="pageTitle" data-i18n-live>Dashboard</h1>
+        <div class="topbar-actions" id="topbarActions"></div>
+      </header>
+      <div id="dashboardLanguage" class="dashboard-language" hidden>
         <div class="language-control">
           <label for="languageSelect" data-i18n="Language">Language</label>
           <select id="languageSelect" aria-describedby="languageStatus"></select>
           <span id="languageStatus" role="status" class="sr-only"></span>
         </div>
-        <div class="topbar-actions" id="topbarActions"></div>
-      </header>
+      </div>
       <section id="content" class="content"></section>
     </main>
   </div>
@@ -64,10 +66,6 @@
     <div class="modal">
       <div class="modal-header">
         <h2 id="modalTitle" data-i18n-live>Modal</h2>
-        <div class="language-control">
-          <label for="modalLanguageSelect" data-i18n="Language">Language</label>
-          <select id="modalLanguageSelect" aria-describedby="languageStatus"></select>
-        </div>
         <button class="modal-close" id="modalClose">✕</button>
       </div>
       <div class="modal-body" id="modalBody"></div>

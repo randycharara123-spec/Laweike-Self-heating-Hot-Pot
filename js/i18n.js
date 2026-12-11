@@ -74,16 +74,14 @@ async function setUILanguage(language) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const selects = [document.getElementById("languageSelect"), document.getElementById("modalLanguageSelect")];
+  const select = document.getElementById("languageSelect");
   const status = document.getElementById("languageStatus");
   for (const code of UI_LANGUAGES) {
     const names = new Intl.DisplayNames([code], { type: "language", fallback: "code" });
-    for (const select of selects) {
-      const option = document.createElement("option");
-      option.value = code;
-      option.textContent = `${names.of(code)} (${code})`;
-      select.appendChild(option);
-    }
+    const option = document.createElement("option");
+    option.value = code;
+    option.textContent = `${names.of(code)} (${code})`;
+    select.appendChild(option);
   }
   const observer = new MutationObserver((changes) => {
     for (const change of changes) {
@@ -101,12 +99,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let request = 0;
   const choose = async (language) => {
     const id = ++request;
-    selects.forEach((select) => { select.disabled = true; });
+    select.disabled = true;
     try {
       await setUILanguage(language);
       if (id !== request) return;
       selected = language;
-      selects.forEach((select) => { select.value = language; });
+      select.value = language;
       status.textContent = "";
       try {
         localStorage.setItem(UI_LANGUAGE_KEY, language);
@@ -118,14 +116,14 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.error("Could not change language.", error);
       if (id !== request) return;
-      selects.forEach((select) => { select.value = selected; });
+      select.value = selected;
       status.textContent = uiTranslate("Could not change language: {{error}}", { error: error.message });
       toast(status.textContent, "error");
     } finally {
-      if (id === request) selects.forEach((select) => { select.disabled = false; });
+      if (id === request) select.disabled = false;
     }
   };
-  selects.forEach((select) => select.addEventListener("change", () => choose(select.value)));
+  select.addEventListener("change", () => choose(select.value));
   try {
     const saved = localStorage.getItem(UI_LANGUAGE_KEY);
     if (saved && UI_LANGUAGES.includes(saved) && saved !== "en") choose(saved);

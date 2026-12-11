@@ -27,7 +27,7 @@ test("selecting Invoices opens the new invoice form", () => {
     getAttribute() { return null; },
     addEventListener(type, handler) { this[type] = handler; }
   };
-  const elements = { salesMenu: {}, pageTitle: {}, topbarActions: {}, content: {} };
+  const elements = { salesMenu: {}, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: {} };
   const render = () => {};
   const context = vm.createContext({
     AUTHENTICATED: true,
@@ -53,7 +53,7 @@ test("selecting Invoices opens the new invoice form", () => {
 
 test("navigating directly to a sales page opens its menu", () => {
   const menu = { open: false };
-  const elements = { salesMenu: menu, pageTitle: {}, topbarActions: {}, content: {} };
+  const elements = { salesMenu: menu, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: {} };
   const render = () => {};
   const context = vm.createContext({
     AUTHENTICATED: true,
@@ -77,6 +77,36 @@ test("navigating directly to a sales page opens its menu", () => {
   menu.open = false;
   context.navigate("products");
   assert.equal(menu.open, false);
+});
+
+test("language selector is shown only on the dashboard", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.doesNotMatch(html.match(/<header class="topbar">[\s\S]*?<\/header>/)[0], /languageSelect/);
+  assert.doesNotMatch(html.match(/<div class="modal-header">[\s\S]*?<\/div>/)[0], /languageSelect/i);
+  assert.match(html, /id="dashboardLanguage"[^>]*hidden[\s\S]*?id="languageSelect"/);
+  const language = { hidden: true };
+  const elements = { salesMenu: {}, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: language };
+  const render = () => {};
+  const context = vm.createContext({
+    AUTHENTICATED: true,
+    document: {
+      querySelectorAll() { return []; },
+      getElementById(id) { return elements[id]; },
+      addEventListener() {}
+    },
+    window: { addEventListener() {} },
+    location: { hash: "" },
+    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render,
+    renderQuotations: render, renderCreditNotes: render, renderAccounts: render, renderUtilities: render
+  });
+  vm.runInContext(fs.readFileSync(path.join(root, "js/app.js"), "utf8"), context);
+  context.renderDashboard = render;
+  context.navigate("dashboard");
+  assert.equal(language.hidden, false);
+  context.navigate("products");
+  assert.equal(language.hidden, true);
+  context.navigate("dashboard");
+  assert.equal(language.hidden, false);
 });
 
 test("unauthenticated navigation does not render private application pages", () => {

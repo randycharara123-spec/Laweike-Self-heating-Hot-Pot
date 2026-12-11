@@ -100,16 +100,13 @@ test("a failed dictionary load leaves the current language unchanged", async () 
   assert.equal(context.uiTranslate("Customer"), "Customer");
 });
 
-test("the selectors persist a language and report storage failures without reverting it", async () => {
+test("the dashboard selector persists a language and reports storage failures without reverting it", async () => {
   const { context, document } = setup();
   const main = new Element();
-  const modal = new Element();
   const status = new Element();
-  for (const select of [main, modal]) {
-    select.appendChild = (option) => select.children.push(option);
-    select.addEventListener = (name, handler) => { select[name] = handler; };
-  }
-  const controls = { languageSelect: main, modalLanguageSelect: modal, languageStatus: status };
+  main.appendChild = (option) => main.children.push(option);
+  main.addEventListener = (name, handler) => { main[name] = handler; };
+  const controls = { languageSelect: main, languageStatus: status };
   let ready;
   document.getElementById = (id) => controls[id];
   document.createElement = () => new Element();
@@ -144,12 +141,12 @@ test("the selectors persist a language and report storage failures without rever
   main.value = "es";
   await main.change();
   assert.deepEqual(saved, ["smart-stock-language", "es"]);
-  assert.equal(modal.value, "es");
+  assert.equal(document.documentElement.lang, "es");
   fail = true;
-  modal.value = "fr";
-  await modal.change();
+  main.value = "fr";
+  await main.change();
   assert.equal(main.value, "fr");
   assert.equal(document.documentElement.lang, "fr");
   assert.match(notice, /storage unavailable/);
-  assert.equal(modal.disabled, false);
+  assert.equal(main.disabled, false);
 });
