@@ -1,7 +1,8 @@
 const TAB_TITLES = {
   dashboard:"Dashboard", products:"Products", warehouse:"Warehouse", invoices:"Invoices",
-  quotations:"Quotations", creditnotes:"Credit Notes", accounts:"Accounts", utilities:"Utilities"
+  quotations:"Quotations", creditnotes:"Credit Notes", accounts:"Accounts", utilities:"Utilities", profile:"Profile"
 };
+const PROFILE_KEY = "smart-stock-profile";
 function renderDashboard(container) {
   const financials=getFinancialSummary();
   const stockValue=DB.products.reduce((sum,p)=>sum+p.stock*p.cost,0);
@@ -26,6 +27,50 @@ function renderDashboard(container) {
       ${DB.products.filter((p)=>p.stock<=p.reorder).map((p)=>`<tr><td>${escapeHTML(p.name)}</td><td class="text-right">${p.stock}</td><td class="text-right">${p.reorder}</td></tr>`).join("")||`<tr><td colspan="3" class="empty">All stocked up</td></tr>`}</tbody></table></div></div></div>
     </div>`;
 }
+function renderProfile(container) {
+  let profile={name:"",email:"",initials:""};
+  try {
+    const saved=localStorage.getItem(PROFILE_KEY);
+    if(saved){
+      const parsed=JSON.parse(saved);
+      if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Saved profile data is invalid.");
+      profile={name:String(parsed.name||""),email:String(parsed.email||""),initials:String(parsed.initials||"")};
+    }
+  } catch(error) {
+    console.error("Could not load profile.",error);
+    toast(`Could not load profile: ${error.message}`,"error");
+  }
+  container.innerHTML=`
+    <div class="panel"><div class="panel-header"><h2>Profile details</h2></div><div class="panel-body">
+      <div class="profile-page-header">
+        <span id="profileAvatarPreview" class="profile-page-avatar">${escapeHTML(profile.initials||"U")}</span>
+        <div><h2>${escapeHTML(profile.name||"Your profile")}</h2><p>${escapeHTML(profile.email||"Add your contact details below.")}</p></div>
+      </div>
+      <form id="profileForm" class="form-grid">
+        <div class="field"><label for="profileName">Name</label><input id="profileName" name="name" value="${escapeHTML(profile.name)}" required></div>
+        <div class="field"><label for="profileEmail">Email</label><input id="profileEmail" name="email" type="email" value="${escapeHTML(profile.email)}"></div>
+        <div class="field"><label for="profileInitials">Avatar initials</label><input id="profileInitials" name="initials" value="${escapeHTML(profile.initials)}" maxlength="3"></div>
+        <div class="field full"><button class="btn" type="submit">Save profile</button></div>
+      </form>
+    </div></div>`;
+  const form=document.getElementById("profileForm");
+  form.addEventListener("submit",(event)=>{
+    event.preventDefault();
+    if(!form.reportValidity())return;
+    const data=Object.fromEntries(new FormData(form));
+    data.name=data.name.trim();data.email=data.email.trim();data.initials=data.initials.trim().toUpperCase();
+    if(!data.initials)data.initials=data.name.split(/\s+/).map((part)=>part[0]).join("").slice(0,3).toUpperCase();
+    try {
+      localStorage.setItem(PROFILE_KEY,JSON.stringify(data));
+    } catch(error) {
+      console.error("Could not save profile.",error);
+      toast(`Could not save profile: ${error.message}`,"error");
+      return;
+    }
+    toast("Profile saved","success");
+    renderProfile(container);
+  });
+}
 function navigate(tab) {
   const selected=TAB_TITLES[tab]?tab:"dashboard";
   document.querySelectorAll(".nav-item").forEach((item)=>item.classList.toggle("active",item.dataset.tab===selected));
@@ -33,7 +78,7 @@ function navigate(tab) {
   document.getElementById("topbarActions").innerHTML="";
   if(location.hash!==`#${selected}`) location.hash=selected;
   const content=document.getElementById("content");
-  const render={dashboard:renderDashboard,products:renderProducts,warehouse:renderWarehouse,invoices:renderInvoices,quotations:renderQuotations,creditnotes:renderCreditNotes,accounts:renderAccounts,utilities:renderUtilities};
+  const render={dashboard:renderDashboard,products:renderProducts,warehouse:renderWarehouse,invoices:renderInvoices,quotations:renderQuotations,creditnotes:renderCreditNotes,accounts:renderAccounts,utilities:renderUtilities,profile:renderProfile};
   render[selected](content);
 }
 document.querySelectorAll(".nav-item").forEach((item)=>{
