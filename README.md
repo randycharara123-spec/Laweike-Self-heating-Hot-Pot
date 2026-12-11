@@ -1,4 +1,4 @@
-# SuperMart ERP
+# Smart Stock
 
 A dependency-free, browser-based ERP prototype for products, warehouse stock, invoices,
 quotations, credit notes, accounts, and utilities.
