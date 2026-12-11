@@ -1,15 +1,15 @@
 function renderInvoices(container) {
-  document.getElementById("topbarActions").innerHTML = `<button class="btn" id="addInvoiceBtn">New invoice</button>`;
+  document.getElementById("topbarActions").innerHTML = `<button class="btn" id="addInvoiceBtn" data-i18n="New invoice">New invoice</button>`;
   document.getElementById("addInvoiceBtn").addEventListener("click", editInvoice);
   container.innerHTML = `
-    <div class="panel"><div class="panel-header"><h2>Invoices</h2><span class="badge badge-blue">${DB.invoices.length} records</span></div>
-      <div class="panel-body"><div class="table-wrap"><table><thead><tr><th>Number</th><th>Customer</th><th>Date</th><th>Status</th><th class="text-right">Total</th><th></th></tr></thead>
+    <div class="panel"><div class="panel-header"><h2 data-i18n="Invoices">Invoices</h2><span class="badge badge-blue" data-i18n="{{count}} records" data-i18n-param-count="${DB.invoices.length}">${DB.invoices.length} records</span></div>
+      <div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Number">Number</th><th data-i18n="Customer">Customer</th><th data-i18n="Date">Date</th><th data-i18n="Status">Status</th><th class="text-right" data-i18n="Total">Total</th><th></th></tr></thead>
       <tbody>${DB.invoices.slice().reverse().map((invoice) => `
         <tr><td><strong>${escapeHTML(invoice.number)}</strong></td><td>${escapeHTML(invoice.customer)}</td><td>${formatDate(invoice.date)}</td>
-        <td><span class="badge ${invoice.status === "Paid" ? "badge-green" : "badge-yellow"}">${escapeHTML(invoice.status)}</span></td>
+        <td><span class="badge ${invoice.status === "Paid" ? "badge-green" : "badge-yellow"}" data-i18n="${escapeHTML(invoice.status)}">${escapeHTML(invoice.status)}</span></td>
         <td class="text-right">${money(invoice.total)}</td><td class="text-right">
-        <button class="btn btn-secondary btn-sm" data-print-invoice="${escapeHTML(invoice.id)}">Print</button></td></tr>`).join("") ||
-        `<tr><td colspan="6" class="empty">No invoices yet</td></tr>`}</tbody></table></div></div>
+        <button class="btn btn-secondary btn-sm" data-print-invoice="${escapeHTML(invoice.id)}" data-i18n="Print">Print</button></td></tr>`).join("") ||
+        `<tr><td colspan="6" class="empty" data-i18n="No invoices yet">No invoices yet</td></tr>`}</tbody></table></div></div>
     </div>`;
   container.querySelectorAll("[data-print-invoice]").forEach((button) => {
     button.addEventListener("click", () => printDocument("invoice", button.dataset.printInvoice));
@@ -44,40 +44,40 @@ function editInvoice() {
   openModal("New invoice", `
     <form id="invoiceForm">
       <section class="invoice-section invoice-details" aria-labelledby="invoiceHeaderTitle">
-        <h3 id="invoiceHeaderTitle">Invoice details</h3>
+        <h3 id="invoiceHeaderTitle" data-i18n="Invoice details">Invoice details</h3>
         <div class="form-grid form-grid-3">
-          <div class="field"><label for="invoiceCustomer">Customer</label><input id="invoiceCustomer" name="customer" list="customerNames" required>
+          <div class="field"><label for="invoiceCustomer" data-i18n="Customer">Customer</label><input id="invoiceCustomer" name="customer" list="customerNames" required>
             <datalist id="customerNames">${DB.customers.map((customer) => `<option value="${escapeHTML(customer.name)}">`).join("")}</datalist></div>
-          <div class="field"><label for="invoiceCustomerEmail">Customer email</label><input id="invoiceCustomerEmail" name="customerEmail" type="email"></div>
-          <div class="field"><label for="invoiceCustomerPhone">Customer phone</label><input id="invoiceCustomerPhone" name="customerPhone" type="tel"></div>
-          <div class="field"><label for="invoiceNumber">Invoice number</label><input id="invoiceNumber" name="number" value="${nextDocumentNumber("INV", DB.invoices)}" required></div>
-          <div class="field"><label for="invoiceCurrency">Currency</label><select id="invoiceCurrency" name="currency"><option value="USD">USD</option></select></div>
-          <div class="field"><label for="invoicePriceType">Price type</label><select id="invoicePriceType" name="priceType"><option>Standard</option></select></div>
-          <div class="field"><label for="invoiceDate">Date</label><input id="invoiceDate" name="date" type="date" value="${now()}" required></div>
-          <div class="field"><label for="invoiceDueDate">Due date</label><input id="invoiceDueDate" name="dueDate" type="date"></div>
-          <div class="field"><label for="invoiceStatus">Status</label><select id="invoiceStatus" name="status"><option>Draft</option><option>Sent</option><option>Paid</option></select></div>
+          <div class="field"><label for="invoiceCustomerEmail" data-i18n="Customer email">Customer email</label><input id="invoiceCustomerEmail" name="customerEmail" type="email"></div>
+          <div class="field"><label for="invoiceCustomerPhone" data-i18n="Customer phone">Customer phone</label><input id="invoiceCustomerPhone" name="customerPhone" type="tel"></div>
+          <div class="field"><label for="invoiceNumber" data-i18n="Invoice number">Invoice number</label><input id="invoiceNumber" name="number" value="${nextDocumentNumber("INV", DB.invoices)}" required></div>
+          <div class="field"><label for="invoiceCurrency" data-i18n="Currency">Currency</label><select id="invoiceCurrency" name="currency"><option value="USD">USD</option></select></div>
+          <div class="field"><label for="invoicePriceType" data-i18n="Price type">Price type</label><select id="invoicePriceType" name="priceType"><option value="Standard" data-i18n="Standard">Standard</option></select></div>
+          <div class="field"><label for="invoiceDate" data-i18n="Date">Date</label><input id="invoiceDate" name="date" type="date" value="${now()}" required></div>
+          <div class="field"><label for="invoiceDueDate" data-i18n="Due date">Due date</label><input id="invoiceDueDate" name="dueDate" type="date"></div>
+          <div class="field"><label for="invoiceStatus" data-i18n="Status">Status</label><select id="invoiceStatus" name="status"><option value="Draft" data-i18n="Draft">Draft</option><option value="Sent" data-i18n="Sent">Sent</option><option value="Paid" data-i18n="Paid">Paid</option></select></div>
         </div>
       </section>
       <section class="invoice-section" aria-labelledby="invoiceItemsTitle">
-        <h3 id="invoiceItemsTitle">Items</h3>
-        <div class="table-wrap"><table class="invoice-items"><thead><tr><th>Line</th><th>Barcode</th><th>Description</th><th>Pack</th><th>Quantity</th><th>Price</th><th>Total Win</th><th>Warehouse</th><th>All Quant</th><th>Total</th><th>Win Percentage</th><th><span class="sr-only">Remove line</span></th></tr></thead>
+        <h3 id="invoiceItemsTitle" data-i18n="Items">Items</h3>
+        <div class="table-wrap"><table class="invoice-items"><thead><tr><th data-i18n="Line">Line</th><th data-i18n="Barcode">Barcode</th><th data-i18n="Description">Description</th><th data-i18n="Pack">Pack</th><th data-i18n="Quantity">Quantity</th><th data-i18n="Price">Price</th><th data-i18n="Total Win">Total Win</th><th data-i18n="Warehouse">Warehouse</th><th data-i18n="All Quant">All Quant</th><th data-i18n="Total">Total</th><th data-i18n="Win Percentage">Win Percentage</th><th><span class="sr-only" data-i18n="Remove line">Remove line</span></th></tr></thead>
           <tbody id="invoiceRows"></tbody></table></div>
-        <button type="button" class="btn btn-secondary btn-sm" id="addInvoiceLine">Add item</button>
-        <p class="muted">Invoice lines do not use product barcodes or pack details. All Quant is the current stock in the single inventory pool. Win is before invoice-level discount and tax.</p>
-        <p class="muted">Draft invoices do not affect stock. Sent and paid invoices deduct stock when saved.</p>
+        <button type="button" class="btn btn-secondary btn-sm" id="addInvoiceLine" data-i18n="Add item">Add item</button>
+        <p class="muted" data-i18n="Invoice lines do not use product barcodes or pack details. All Quant is the current stock in the single inventory pool. Win is before invoice-level discount and tax.">Invoice lines do not use product barcodes or pack details. All Quant is the current stock in the single inventory pool. Win is before invoice-level discount and tax.</p>
+        <p class="muted" data-i18n="Draft invoices do not affect stock. Sent and paid invoices deduct stock when saved.">Draft invoices do not affect stock. Sent and paid invoices deduct stock when saved.</p>
       </section>
       <section class="invoice-section" aria-labelledby="invoiceSummaryTitle">
-        <h3 id="invoiceSummaryTitle">Summary</h3>
+        <h3 id="invoiceSummaryTitle" data-i18n="Summary">Summary</h3>
         <div class="form-grid">
-          <div class="field"><label>Items Total</label><strong id="invoiceItemsTotal"></strong></div>
-          <div class="field"><label for="invoiceDiscount">Discount (%)</label><input id="invoiceDiscount" name="discountRate" type="number" min="0" max="100" step=".01" value="0" required><span id="invoiceDiscountAmount"></span></div>
-          <div class="field"><label for="invoiceTax">Tax (%)</label><input id="invoiceTax" name="taxRate" type="number" min="0" max="100" step=".01" value="0" required><span id="invoiceTaxAmount"></span></div>
-          <div class="field"><label>Invoice total</label><strong id="invoiceTotal"></strong></div>
+          <div class="field"><label data-i18n="Items Total">Items Total</label><strong id="invoiceItemsTotal"></strong></div>
+          <div class="field"><label for="invoiceDiscount" data-i18n="Discount (%)">Discount (%)</label><input id="invoiceDiscount" name="discountRate" type="number" min="0" max="100" step=".01" value="0" required><span id="invoiceDiscountAmount"></span></div>
+          <div class="field"><label for="invoiceTax" data-i18n="Tax (%)">Tax (%)</label><input id="invoiceTax" name="taxRate" type="number" min="0" max="100" step=".01" value="0" required><span id="invoiceTaxAmount"></span></div>
+          <div class="field"><label data-i18n="Invoice total">Invoice total</label><strong id="invoiceTotal"></strong></div>
         </div>
-        <p class="muted">Discount is applied first; tax is calculated on the discounted total.</p>
+        <p class="muted" data-i18n="Discount is applied first; tax is calculated on the discounted total.">Discount is applied first; tax is calculated on the discounted total.</p>
       </section>
     </form>`,
-    `<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveInvoiceBtn">Save invoice</button>`);
+    `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveInvoiceBtn" data-i18n="Save invoice">Save invoice</button>`);
 
   const form = document.getElementById("invoiceForm");
   const rows = document.getElementById("invoiceRows");
@@ -111,13 +111,13 @@ function editInvoice() {
   };
   const addLine = () => {
     const row = document.createElement("tr");
-    row.innerHTML = `<td class="invoice-line-number"></td><td>Not used</td>
-      <td><select class="invoice-product" aria-label="Product" required>${DB.products.map((product) => `<option value="${escapeHTML(product.id)}">${escapeHTML(product.name)}</option>`).join("")}</select></td>
-      <td>Not used</td><td><input class="invoice-qty" aria-label="Quantity" type="number" min="1" step="1" value="1" required></td>
-      <td><input class="invoice-price" aria-label="Price" type="number" min="0" step=".01" value="${DB.products[0].price}" required></td>
-      <td class="invoice-win"></td><td>Single inventory</td><td class="invoice-stock"></td>
+    row.innerHTML = `<td class="invoice-line-number"></td><td data-i18n="Not used">Not used</td>
+      <td><select class="invoice-product" aria-label="Product" data-i18n-aria-label="Product" required>${DB.products.map((product) => `<option value="${escapeHTML(product.id)}">${escapeHTML(product.name)}</option>`).join("")}</select></td>
+      <td data-i18n="Not used">Not used</td><td><input class="invoice-qty" aria-label="Quantity" data-i18n-aria-label="Quantity" type="number" min="1" step="1" value="1" required></td>
+      <td><input class="invoice-price" aria-label="Price" data-i18n-aria-label="Price" type="number" min="0" step=".01" value="${DB.products[0].price}" required></td>
+      <td class="invoice-win"></td><td data-i18n="Single inventory">Single inventory</td><td class="invoice-stock"></td>
       <td class="invoice-line-total"></td><td class="invoice-win-percent"></td>
-      <td><button type="button" class="btn btn-secondary btn-sm invoice-remove" aria-label="Remove item">Remove</button></td>`;
+      <td><button type="button" class="btn btn-secondary btn-sm invoice-remove" aria-label="Remove item" data-i18n-aria-label="Remove item" data-i18n="Remove">Remove</button></td>`;
     rows.appendChild(row);
     update();
   };
@@ -197,7 +197,7 @@ function editInvoice() {
     try {
       if (data.status !== "Draft") quantities.forEach((qty, id) => recordStockMovement(DB.products.find((product) => product.id === id), "Invoice", qty, data.date));
       if (!DB.customers.some((item) => item.name.trim().toLowerCase() === customer.toLowerCase())) {
-        DB.customers.push({ id: uid("C"), name: customer, email: data.customerEmail.trim(), phone: data.customerPhone.trim(), balance: 0 });
+        DB.customers.push({ id: uid("C"), name: customer, email: data.customerEmail.trim(), phone: data.customerPhone.trim() });
       }
       DB.invoices.push(invoice);
       saveDB();

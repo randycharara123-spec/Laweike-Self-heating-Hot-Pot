@@ -1,13 +1,13 @@
 function renderProducts(container) {
   const actions = document.getElementById("topbarActions");
-  actions.innerHTML = `<button class="btn" id="addProductBtn">Add product</button>`;
+  actions.innerHTML = `<button class="btn" id="addProductBtn" data-i18n="Add product">Add product</button>`;
   document.getElementById("addProductBtn").addEventListener("click", () => editProduct());
   container.innerHTML = `
     <div class="panel">
-      <div class="panel-header"><h2>Product catalogue</h2><span class="badge badge-blue">${DB.products.length} products</span></div>
+      <div class="panel-header"><h2 data-i18n="Product catalogue">Product catalogue</h2><span class="badge badge-blue" data-i18n="{{count}} products" data-i18n-param-count="${DB.products.length}">${DB.products.length} products</span></div>
       <div class="panel-body">
-        <div class="search-row"><input id="productSearch" placeholder="Search name or SKU"></div>
-        <div class="table-wrap"><table><thead><tr><th>SKU</th><th>Name</th><th>Category</th><th>Location</th><th class="text-right">Cost</th><th class="text-right">Price</th><th class="text-right">Stock</th><th></th></tr></thead>
+        <div class="search-row"><input id="productSearch" placeholder="Search name or SKU" data-i18n-placeholder="Search name or SKU"></div>
+        <div class="table-wrap"><table><thead><tr><th>SKU</th><th data-i18n="Name">Name</th><th data-i18n="Category">Category</th><th data-i18n="Location">Location</th><th class="text-right" data-i18n="Cost">Cost</th><th class="text-right" data-i18n="Price">Price</th><th class="text-right" data-i18n="Stock">Stock</th><th></th></tr></thead>
         <tbody id="productRows">${productRows()}</tbody></table></div>
       </div>
     </div>`;
@@ -19,12 +19,12 @@ function productRows(query = "") {
   const term = query.toLowerCase();
   const items = DB.products.filter((p) => `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(term));
   return items.map((p) => `
-    <tr><td>${escapeHTML(p.sku)}</td><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.category)}</td><td>${escapeHTML(p.location || "Unassigned")}</td>
+    <tr><td>${escapeHTML(p.sku)}</td><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.category)}</td><td data-i18n="${escapeHTML(p.location || "Unassigned")}">${escapeHTML(p.location || "Unassigned")}</td>
     <td class="text-right">${money(p.cost)}</td><td class="text-right">${money(p.price)}</td>
     <td class="text-right">${p.stock}</td><td class="text-right">
-      <button class="btn btn-secondary btn-sm" data-edit-product="${escapeHTML(p.id)}">Edit</button>
-      <button class="btn btn-danger btn-sm" data-delete-product="${escapeHTML(p.id)}">Delete</button>
-    </td></tr>`).join("") || `<tr><td colspan="8" class="empty">No products found</td></tr>`;
+      <button class="btn btn-secondary btn-sm" data-edit-product="${escapeHTML(p.id)}" data-i18n="Edit">Edit</button>
+      <button class="btn btn-danger btn-sm" data-delete-product="${escapeHTML(p.id)}" data-i18n="Delete">Delete</button>
+    </td></tr>`).join("") || `<tr><td colspan="8" class="empty" data-i18n="No products found">No products found</td></tr>`;
 }
 document.addEventListener("click", (event) => {
   const edit = event.target.closest("[data-edit-product]");
@@ -32,7 +32,7 @@ document.addEventListener("click", (event) => {
   if (edit) editProduct(DB.products.find((p) => p.id === edit.dataset.editProduct));
   if (remove) {
     const product = DB.products.find((p) => p.id === remove.dataset.deleteProduct);
-    if (confirm(`Delete ${product.name}?`)) {
+    if (confirm(typeof uiTranslate === "function" ? uiTranslate("Delete {{name}}?", { name: product.name }) : `Delete ${product.name}?`)) {
       DB.products = DB.products.filter((p) => p.id !== product.id);
       saveDB(); navigate("products"); toast("Product deleted", "success");
     }
@@ -43,37 +43,37 @@ function editProduct(product) {
   openModal(product ? "Edit product" : "Add product", `
     <form id="productForm" class="form-grid">
       <div class="field"><label>SKU</label><input name="sku" required value="${escapeHTML(p.sku)}"></div>
-      <div class="field"><label>Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
-      <div class="field"><label>Category</label><input name="category" required value="${escapeHTML(p.category)}"></div>
-      <div class="field"><label for="productLocation">Location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
-        <option value="" ${p.location ? "disabled" : "selected"}>${product && !p.location ? "Unassigned" : "Select location"}</option>
-        ${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" ${p.location === location ? "selected" : ""}>${location}</option>`).join("")}
+      <div class="field"><label data-i18n="Name">Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
+      <div class="field"><label data-i18n="Category">Category</label><input name="category" required value="${escapeHTML(p.category)}"></div>
+      <div class="field"><label for="productLocation" data-i18n="Location">Location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
+        <option value="" ${p.location ? "disabled" : "selected"} data-i18n="${product && !p.location ? "Unassigned" : "Select location"}">${product && !p.location ? "Unassigned" : "Select location"}</option>
+        ${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" ${p.location === location ? "selected" : ""} data-i18n="${location}">${location}</option>`).join("")}
       </select></div>
-      <div class="field"><label>Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
-      <div class="field"><label>Cost</label><input name="cost" type="number" min="0" step=".01" value="${p.cost}"></div>
-      <div class="field"><label>Standard price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
-      <div class="field"><label>Opening stock</label><input name="stock" type="number" min="0" value="${p.stock}"></div>
-      <div class="field"><label for="productBarcode">Barcode</label><div class="barcode-input">
+      <div class="field"><label data-i18n="Reorder level">Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
+      <div class="field"><label data-i18n="Cost">Cost</label><input name="cost" type="number" min="0" step=".01" value="${p.cost}"></div>
+      <div class="field"><label data-i18n="Standard price">Standard price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
+      <div class="field"><label data-i18n="Opening stock">Opening stock</label><input name="stock" type="number" min="0" value="${p.stock}"></div>
+      <div class="field"><label for="productBarcode" data-i18n="Barcode">Barcode</label><div class="barcode-input">
         <input id="productBarcode" name="barcode" value="${escapeHTML(p.barcode || "")}">
-        <button type="button" class="btn btn-secondary" id="scanProductBarcode" aria-label="Scan barcode with camera" title="Scan barcode with camera">
+        <button type="button" class="btn btn-secondary" id="scanProductBarcode" aria-label="Scan barcode with camera" data-i18n-aria-label="Scan barcode with camera" title="Scan barcode with camera" data-i18n-title="Scan barcode with camera">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h2v16H2zm3 0h1v16H5zm3 0h3v16H8zm4 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h2v16h-2z"/></svg>
         </button>
       </div></div>
       <div class="field full hidden" id="barcodeScanner">
-        <video id="barcodeVideo" playsinline muted aria-label="Camera barcode preview"></video>
-        <p id="barcodeStatus" class="muted" role="status"></p>
-        <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner">Close scanner</button></div>
+        <video id="barcodeVideo" playsinline muted aria-label="Camera barcode preview" data-i18n-aria-label="Camera barcode preview"></video>
+        <p id="barcodeStatus" class="muted" role="status" data-i18n-live></p>
+        <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner" data-i18n="Close scanner">Close scanner</button></div>
       </div>
-      <div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description">${escapeHTML(p.description || "")}</textarea></div>
-      <div class="field"><label for="productPackType">Pack type</label><input id="productPackType" name="packType" value="${escapeHTML(p.packType || "")}"></div>
-      <div class="field"><label for="productPackSize">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
-      <div class="field"><label for="productBoxCost">Box cost</label><input id="productBoxCost" name="boxCost" type="number" min="0" step=".01" value="${p.boxCost ?? ""}"></div>
-      <div class="field full"><label>Additional price tiers</label>
+      <div class="field full"><label for="productDescription" data-i18n="Description">Description</label><textarea id="productDescription" name="description">${escapeHTML(p.description || "")}</textarea></div>
+      <div class="field"><label for="productPackType" data-i18n="Pack type">Pack type</label><input id="productPackType" name="packType" value="${escapeHTML(p.packType || "")}"></div>
+      <div class="field"><label for="productPackSize" data-i18n="Pack size (units)">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
+      <div class="field"><label for="productBoxCost" data-i18n="Box cost">Box cost</label><input id="productBoxCost" name="boxCost" type="number" min="0" step=".01" value="${p.boxCost ?? ""}"></div>
+      <div class="field full"><label data-i18n="Additional price tiers">Additional price tiers</label>
         <div id="productPriceTiers">${(p.priceTiers || []).map(productPriceTierRow).join("")}</div>
-        <div><button type="button" class="btn btn-secondary btn-sm" id="addProductPriceTier">Add price tier</button></div>
+        <div><button type="button" class="btn btn-secondary btn-sm" id="addProductPriceTier" data-i18n="Add price tier">Add price tier</button></div>
       </div>
     </form>`,
-    `<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveProductBtn">Save</button>`);
+    `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveProductBtn" data-i18n="Save">Save</button>`);
   const form = document.getElementById("productForm");
   const tiers = document.getElementById("productPriceTiers");
   document.getElementById("addProductPriceTier").addEventListener("click", () => {
@@ -127,8 +127,8 @@ function editProduct(product) {
 
 function productPriceTierRow(tier = { name: "", price: "" }) {
   return `<div class="product-price-tier">
-    <input class="tier-name" aria-label="Price tier name" placeholder="Tier name" required value="${escapeHTML(tier.name)}">
-    <input class="tier-price" aria-label="Price tier amount" placeholder="Price" type="number" min="0" step=".01" required value="${escapeHTML(tier.price)}">
-    <button type="button" class="btn btn-secondary btn-sm" data-remove-tier aria-label="Remove price tier">Remove</button>
+    <input class="tier-name" aria-label="Price tier name" data-i18n-aria-label="Price tier name" placeholder="Tier name" data-i18n-placeholder="Tier name" required value="${escapeHTML(tier.name)}">
+    <input class="tier-price" aria-label="Price tier amount" data-i18n-aria-label="Price tier amount" placeholder="Price" data-i18n-placeholder="Price" type="number" min="0" step=".01" required value="${escapeHTML(tier.price)}">
+    <button type="button" class="btn btn-secondary btn-sm" data-remove-tier aria-label="Remove price tier" data-i18n-aria-label="Remove price tier" data-i18n="Remove">Remove</button>
   </div>`;
 }

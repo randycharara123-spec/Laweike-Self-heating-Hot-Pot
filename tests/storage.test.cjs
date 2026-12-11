@@ -69,7 +69,7 @@ test("receipt records survive validation and older backups remain compatible", (
   db.receipts = [receipt];
   assert.deepEqual(JSON.parse(JSON.stringify(context.validateDB(db).receipts)), [receipt]);
   context.testDB = context.validateDB(db);
-  assert.equal(vm.runInContext('DB = testDB; getCustomerBalance("Green Market")', context), 0);
+  assert.equal(vm.runInContext('DB = testDB; getCustomerBalance("Green Market")', context), -25.5);
   assert.equal(vm.runInContext("getFinancialSummary().sales", context), 96);
   db.receipts.push({ ...receipt, id: "r2", number: "rct-1001" });
   assert.throws(() => context.validateDB(db), /duplicate receipt number/);
@@ -234,4 +234,71 @@ test("product details and price tiers survive validation and legacy products rem
   assert.throws(() => context.validateDB(db), /price/);
   db.products[0].priceTiers = {};
   assert.throws(() => context.validateDB(db), /price tiers/);
+});
+
+test("customer ledger debits issued invoices and credits receipts by date", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  const invoice = (id, status, date, total) => ({ id, number: id, customer: "Green Market", date, status, total, items: [] });
+  db.invoices = [invoice("a", "Sent", "2026-02-01", 100), invoice("b", "Draft", "2026-02-01", 40),
+    invoice("c", "Paid", "2026-02-03", 30), invoice("d", "Sent", "2026-02-03", 20)];
+  db.creditNotes = [{ id: "cn", number: "CN-1", customer: "Green Market", date: "2026-02-04", amount: 5, reason: "" }];
+  db.receipts = [{ id: "r", number: "RCT-1", date: "2026-02-03", customer: " green market ", amount: 60, paymentMethod: "Cash", signature: "J" }];
+  context.testDB = context.validateDB(db);
+  const ledger = JSON.parse(JSON.stringify(vm.runInContext('DB = testDB; getCustomerLedger("Green Market")', context)));
+  delete ledger.entries;
+  assert.deepEqual(ledger, { debit: 150, credit: 95, amountPaid: 90, remaining: 55 });
+  const days = JSON.parse(JSON.stringify(vm.runInContext('getCustomerStatement("Green Market")', context)));
+  assert.deepEqual(days, [
+    { date: "2026-02-01", debit: 100, credit: 0, balance: 100 },
+    { date: "2026-02-03", debit: 50, credit: 90, balance: 60 },
+    { date: "2026-02-04", debit: 0, credit: 5, balance: 55 }
+  ]);
+});
+
+test("monthly performance applies existing financial rules and archives fixed, refreshable yearly snapshots", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  db.invoices = [
+    { id: "p", number: "P", customer: "A", date: "2020-01-05", status: "Paid", total: 110, taxAmount: 10,
+      items: [{ name: "Rice 5kg", qty: 2, price: 50, cost: 20 }] },
+    { id: "s", number: "S", customer: "A", date: "2020-01-06", status: "Sent", total: 80, items: [] },
+    { id: "q", number: "Q", customer: "A", date: "2021-01-01", status: "Paid", total: 500, items: [] }
+  ];
+  db.creditNotes = [{ id: "c", number: "C", customer: "A", date: "2020-01-10", amount: 10 }];
+  db.expenses = [{ id: "e", date: "2020-01-12", description: "Rent", category: "Other", amount: 20 }];
+  delete db.annualArchives;
+  context.input = db;
+  vm.runInContext("DB = validateDB(input)", context);
+  const months = context.getMonthlyPerformance(2020);
+  assert.equal(months.length, 12);
+  assert.deepEqual(JSON.parse(JSON.stringify(months[0])), { sales: 90, profit: 30 });
+  assert.deepEqual(JSON.parse(JSON.stringify(months[1])), { sales: 0, profit: 0 });
+  context.archiveYear(2020);
+  const first = vm.runInContext("JSON.stringify(DB.annualArchives)", context);
+  vm.runInContext("DB.invoices[0].total = 210", context);
+  assert.equal(vm.runInContext("DB.annualArchives[0].months[0].sales", context), 90);
+  assert.equal(context.getMonthlyPerformance(2020)[0].sales, 190);
+  context.archiveYear(2020);
+  assert.equal(vm.runInContext("DB.annualArchives.length", context), 1);
+  assert.equal(vm.runInContext("DB.annualArchives[0].months[0].sales", context), 190);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.validateDB(JSON.parse(vm.runInContext("JSON.stringify(DB)", context))).annualArchives)),
+    JSON.parse(vm.runInContext("JSON.stringify(DB.annualArchives)", context)));
+  assert.notEqual(first, vm.runInContext("JSON.stringify(DB.annualArchives)", context));
+  assert.throws(() => context.archiveYear(new Date().getFullYear()), /completed years/);
+  const invalid = JSON.parse(vm.runInContext("JSON.stringify(DB)", context));
+  invalid.annualArchives.push(invalid.annualArchives[0]);
+  assert.throws(() => context.validateDB(invalid), /Duplicate annual archive/);
+  invalid.annualArchives.pop();
+  invalid.annualArchives[0].months.pop();
+  assert.throws(() => context.validateDB(invalid), /Invalid annual archive/);
+});
+
+test("a failed archive save restores the previous data", () => {
+  const context = createContext();
+  context.toast = () => {};
+  context.console = { error() {} };
+  context.localStorage.setItem = () => { throw new Error("storage unavailable"); };
+  assert.throws(() => context.archiveYear(2020), /storage unavailable/);
+  assert.equal(vm.runInContext("DB.annualArchives.length", context), 0);
 });

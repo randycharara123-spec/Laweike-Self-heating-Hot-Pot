@@ -1,6 +1,6 @@
 # Smart Stock
 
-A dependency-free, browser-based ERP prototype for products, warehouse stock, invoices,
+A browser-based ERP prototype for products, warehouse stock, invoices,
 receipts, quotations, credit notes, accounts, and utilities.
 
 > **Demo limitation:** this is a local-only prototype, not a production accounting or
@@ -12,7 +12,7 @@ receipts, quotations, credit notes, accounts, and utilities.
 
 ## Run locally
 
-The project has no build step or package dependencies. Serve the repository root with Python:
+The project has no build step or package installation. Serve the repository root with Python:
 
 ```bash
 python3 -m http.server 8000
@@ -20,7 +20,38 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000/`.
 
-You can also open `index.html` directly, but a local HTTP server matches GitHub Pages behavior and avoids browser restrictions on locally served resources.
+Use an HTTP server rather than opening `index.html` directly: the language dictionaries
+are loaded using fetch, which browsers commonly block for local files.
+
+## Languages
+
+Use the language selector in the top bar (or an open dialog) to switch the interface
+immediately. The choice is saved in this browser. User-entered names and other data are
+not translated. The interface supports these 50 language codes:
+
+`en zh hi es fr ar bn pt ru ur id de ja mr sw tr ta vi ko fa ha jv it gu th pl uk ml kn my or pa ps su ro uz ig yo nl ms am ne si km so hu az el cs he`
+
+Translations are machine-generated and have not been professionally reviewed; they may
+be inaccurate, including financial terms. Some text may fall back to English. Check
+important information against English.
+The interface uses the bundled MIT-licensed i18next 25.8.18 library.
+
+## Dashboard and annual archives
+
+Select a dashboard figure to inspect its contributing records, or select a low-stock
+product to edit it. Recent invoices are ordered by invoice date, newest first. The
+monthly chart and its accessible table use invoice, credit-note, and expense dates:
+sales are paid invoice totals excluding tax, less credit notes; estimated profit also
+subtracts item cost and expenses. Receipts do not change these figures or invoice status.
+Numbers are estimates, not an accounting ledger.
+
+Choose a completed year to save a fixed snapshot of its twelve monthly sales and profit
+figures. Archived years appear in the comparison table and their snapshots are shown
+when selected. Later changes to transactions do not alter a snapshot unless **Refresh
+archive** is explicitly confirmed. Archiving does not remove transactions. Archives are
+stored with the database in this browser and included in Utilities backups; clearing
+browser data without a backup loses them. New dashboard labels fall back to English
+until translated.
 
 ## Repository layout
 
@@ -40,11 +71,12 @@ You can also open `index.html` directly, but a local HTTP server matches GitHub 
 - `js/pdf.js` - printable document rendering
 - `js/enhancements.js` - theme, export/import, and shared UI helpers
 - `js/app.js` - navigation and dashboard
+- `js/i18n.js` and `locales/` - language selection and translation dictionaries
 - `tests/storage.test.cjs` - backup validation, inventory, and accounting tests
 
 Invoices in `Draft` status do not change stock. Saving an invoice as `Sent` or `Paid`
 deducts stock and records a signed movement; insufficient stock is rejected. Customer
-balances include sent invoices less credit notes. The dashboard counts paid invoices,
+balances are described under Customer accounts. The dashboard counts paid invoices,
 excluding invoice tax, subtracts credit notes, and estimates profit after item cost and expenses; it is not a
 substitute for a formal accounting ledger.
 
@@ -81,3 +113,15 @@ Run the focused data validation and accounting tests with:
 ```bash
 node --test tests/storage.test.cjs
 ```
+
+## Customer accounts
+
+Customers have a name, phone, and optional email. Each account shows Debit, Credit,
+Amount paid, and Remaining balance, calculated from records rather than stored. Sent or
+paid invoices debit the account on the invoice date; receipts credit it on the receipt
+date, and paid invoices and credit notes also credit it. Drafts are ignored. Amount paid
+is receipts plus paid invoices, so a receipt recorded for an invoice already marked Paid
+credits it twice. Receipts do not change invoice status. The Statement button shows a
+day-by-day running balance. Records are matched by customer name, and recording an invoice
+or receipt for a new name creates the customer. New interface text falls back to English
+until translated.

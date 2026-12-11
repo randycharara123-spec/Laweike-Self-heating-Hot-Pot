@@ -25,11 +25,12 @@ function sampleDB() {
     quotations: [],
     creditNotes: [],
     customers: [
-      { id: uid("C"), name: "Green Market", email: "orders@greenmarket.example", phone: "555-0101", balance: 0 },
-      { id: uid("C"), name: "City Corner", email: "hello@citycorner.example", phone: "555-0102", balance: 0 }
+      { id: uid("C"), name: "Green Market", email: "orders@greenmarket.example", phone: "555-0101" },
+      { id: uid("C"), name: "City Corner", email: "hello@citycorner.example", phone: "555-0102" }
     ],
     expenses: [],
-    transactions: []
+    transactions: [],
+    annualArchives: []
   };
 }
 
@@ -80,6 +81,9 @@ function validateDB(value) {
   }
   if (value.receipts !== undefined && !Array.isArray(value.receipts)) {
     throw new Error('Backup field "receipts" must be an array.');
+  }
+  if (value.annualArchives !== undefined && !Array.isArray(value.annualArchives)) {
+    throw new Error('Backup field "annualArchives" must be an array.');
   }
   const TRANSACTION_TYPES = ["Return Sale", "Purchase", "Purchase Credit", "Return Purchase"];
   const normalized = {
@@ -164,8 +168,29 @@ function validateDB(value) {
     expenses: records("expenses", (e) => ({
       id: text(e, "id"), description: text(e, "description"), date: text(e, "date"),
       category: text(e, "category"), amount: number(e, "amount")
-    }))
+    })),
+    annualArchives: (value.annualArchives || []).map((archive) => {
+      if (!archive || typeof archive !== "object" || Array.isArray(archive) ||
+          !Number.isInteger(archive.year) || archive.year < 1 || archive.year > 9999 ||
+          typeof archive.archivedAt !== "string" || !Number.isFinite(Date.parse(archive.archivedAt)) ||
+          !Array.isArray(archive.months) || archive.months.length !== 12) {
+        throw new Error("Invalid annual archive.");
+      }
+      return {
+        year: archive.year, archivedAt: archive.archivedAt,
+        months: archive.months.map((month) => {
+          if (!month || typeof month !== "object" || Array.isArray(month) ||
+              !Number.isFinite(month.sales) || !Number.isFinite(month.profit)) {
+            throw new Error("Invalid annual archive month.");
+          }
+          return { sales: month.sales, profit: month.profit };
+        })
+      };
+    })
   };
+  if (new Set(normalized.annualArchives.map((archive) => archive.year)).size !== normalized.annualArchives.length) {
+    throw new Error("Duplicate annual archive year.");
+  }
   normalized.products.forEach((product, index) => {
     const p = value.products[index];
     if (p.priceTiers != null && !Array.isArray(p.priceTiers)) {
@@ -266,35 +291,86 @@ function formatDate(value) {
   if (!value) return "";
   return new Date(`${value}T00:00:00`).toLocaleDateString();
 }
-function getCustomerBalance(name) {
+function getCustomerLedger(name) {
   const customerName = String(name).trim().toLowerCase();
-  const invoices = DB.invoices
-    .filter((invoice) => invoice.customer.trim().toLowerCase() === customerName && invoice.status === "Sent")
-    .reduce((sum, invoice) => sum + invoice.total, 0);
-  const credits = DB.creditNotes
-    .filter((credit) => credit.customer.trim().toLowerCase() === customerName)
-    .reduce((sum, credit) => sum + credit.amount, 0);
-  return invoices - credits;
+  const matches = (record) => record.customer.trim().toLowerCase() === customerName;
+  const issued = DB.invoices.filter((invoice) => matches(invoice) && (invoice.status === "Sent" || invoice.status === "Paid"));
+  const receipts = DB.receipts.filter(matches);
+  const credits = DB.creditNotes.filter(matches);
+  const sum = (rows, field = "amount") => rows.reduce((total, row) => total + row[field], 0);
+  const debit = sum(issued, "total");
+  const amountPaid = sum(receipts) + sum(issued.filter((invoice) => invoice.status === "Paid"), "total");
+  const credit = amountPaid + sum(credits);
+  const entries = [
+    ...issued.map((row) => ({ date: row.date, type: "Invoice", number: row.number, debit: row.total, credit: 0 })),
+    ...issued.filter((row) => row.status === "Paid").map((row) => ({ date: row.date, type: "Paid invoice", number: row.number, debit: 0, credit: row.total })),
+    ...receipts.map((row) => ({ date: row.date, type: "Receipt", number: row.number, debit: 0, credit: row.amount })),
+    ...credits.map((row) => ({ date: row.date, type: "Credit note", number: row.number, debit: 0, credit: row.amount }))
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  return { debit, credit, amountPaid, remaining: Math.round((debit - credit) * 100) / 100, entries };
 }
-function getFinancialSummary() {
-  const paidInvoices = DB.invoices.filter((invoice) => invoice.status === "Paid");
+function getCustomerStatement(name) {
+  const days = new Map();
+  let running = 0;
+  for (const entry of getCustomerLedger(name).entries) {
+    const day = days.get(entry.date) || { date: entry.date, debit: 0, credit: 0 };
+    day.debit += entry.debit;
+    day.credit += entry.credit;
+    days.set(entry.date, day);
+  }
+  return [...days.values()].map((day) => {
+    running = Math.round((running + day.debit - day.credit) * 100) / 100;
+    return { ...day, balance: running };
+  });
+}
+function getCustomerBalance(name) {
+  return getCustomerLedger(name).remaining;
+}
+function getFinancialSummary(matchesDate = () => true) {
+  const paidInvoices = DB.invoices.filter((invoice) => invoice.status === "Paid" && matchesDate(invoice.date));
   const paidSales = paidInvoices.reduce((sum, invoice) => sum + invoice.total - (invoice.taxAmount || 0), 0);
-  const creditNotes = DB.creditNotes.reduce((sum, credit) => sum + credit.amount, 0);
+  const creditNotes = DB.creditNotes.filter((credit) => matchesDate(credit.date)).reduce((sum, credit) => sum + credit.amount, 0);
   const costOfGoods = paidInvoices.reduce((invoiceSum, invoice) => invoiceSum + invoice.items.reduce((itemSum, item) => {
     const product = DB.products.find((candidate) => candidate.id === item.productId || candidate.name === item.name);
     const unitCost = item.cost ?? product?.cost ?? 0;
     return itemSum + unitCost * item.qty;
   }, 0), 0);
-  const expenses = DB.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const expenses = DB.expenses.filter((expense) => matchesDate(expense.date)).reduce((sum, expense) => sum + expense.amount, 0);
   return {
     sales: paidSales - creditNotes,
     creditNotes,
     costOfGoods,
     expenses,
     profit: paidSales - creditNotes - costOfGoods - expenses,
-    outstanding: DB.invoices.filter((invoice) => invoice.status === "Sent").reduce((sum, invoice) => sum + invoice.total, 0),
-    drafts: DB.invoices.filter((invoice) => invoice.status === "Draft").reduce((sum, invoice) => sum + invoice.total, 0)
+    outstanding: DB.invoices.filter((invoice) => invoice.status === "Sent" && matchesDate(invoice.date)).reduce((sum, invoice) => sum + invoice.total, 0),
+    drafts: DB.invoices.filter((invoice) => invoice.status === "Draft" && matchesDate(invoice.date)).reduce((sum, invoice) => sum + invoice.total, 0)
   };
+}
+function getMonthlyPerformance(year) {
+  return Array.from({ length: 12 }, (_, index) => {
+    const prefix = `${String(year).padStart(4, "0")}-${String(index + 1).padStart(2, "0")}-`;
+    const summary = getFinancialSummary((date) => date.startsWith(prefix));
+    return { sales: summary.sales, profit: summary.profit };
+  });
+}
+function archiveYear(year) {
+  if (!Number.isInteger(year) || year < 1 || year >= new Date().getFullYear()) {
+    throw new Error("Only completed years can be archived.");
+  }
+  const previous = DB;
+  DB = {
+    ...DB,
+    annualArchives: [
+      ...DB.annualArchives.filter((archive) => archive.year !== year),
+      { year, archivedAt: new Date().toISOString(), months: getMonthlyPerformance(year) }
+    ]
+  };
+  try {
+    saveDB();
+  } catch (error) {
+    DB = previous;
+    throw error;
+  }
 }
 function toast(message, type = "") {
   const element = document.getElementById("toast");

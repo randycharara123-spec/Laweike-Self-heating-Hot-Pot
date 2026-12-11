@@ -1,20 +1,20 @@
 function renderWarehouse(container) {
   const actions = document.getElementById("topbarActions");
-  actions.innerHTML = `<button class="btn" id="stockMoveBtn">Record movement</button>`;
+  actions.innerHTML = `<button class="btn" id="stockMoveBtn" data-i18n="Record movement">Record movement</button>`;
   document.getElementById("stockMoveBtn").addEventListener("click", showStockMove);
   const low = DB.products.filter((p) => p.stock <= p.reorder);
   container.innerHTML = `
     <div class="cards-grid">
-      <div class="card"><div class="card-label">Stock value</div><div class="card-value">${money(DB.products.reduce((s,p)=>s+p.stock*p.cost,0))}</div></div>
-      <div class="card"><div class="card-label">Units</div><div class="card-value">${DB.products.reduce((s,p)=>s+p.stock,0)}</div></div>
-      <div class="card"><div class="card-label">Low stock</div><div class="card-value ${low.length ? "negative" : ""}">${low.length}</div></div>
+      <div class="card"><div class="card-label" data-i18n="Stock value">Stock value</div><div class="card-value">${money(DB.products.reduce((s,p)=>s+p.stock*p.cost,0))}</div></div>
+      <div class="card"><div class="card-label" data-i18n="Units">Units</div><div class="card-value">${DB.products.reduce((s,p)=>s+p.stock,0)}</div></div>
+      <div class="card"><div class="card-label" data-i18n="Low stock">Low stock</div><div class="card-value ${low.length ? "negative" : ""}">${low.length}</div></div>
     </div>
     <div class="two-col">
-      <div class="panel"><div class="panel-header"><h2>Stock levels</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th>Product</th><th class="text-right">Available</th><th>Status</th></tr></thead><tbody>
-      ${DB.products.map((p)=>`<tr><td>${escapeHTML(p.name)}</td><td class="text-right">${p.stock}</td><td><span class="badge ${p.stock<=p.reorder?"badge-red":"badge-green"}">${p.stock<=p.reorder?"Reorder":"In stock"}</span></td></tr>`).join("")}
+      <div class="panel"><div class="panel-header"><h2 data-i18n="Stock levels">Stock levels</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Product">Product</th><th class="text-right" data-i18n="Available">Available</th><th data-i18n="Status">Status</th></tr></thead><tbody>
+      ${DB.products.map((p)=>`<tr><td>${escapeHTML(p.name)}</td><td class="text-right">${p.stock}</td><td><span class="badge ${p.stock<=p.reorder?"badge-red":"badge-green"}" data-i18n="${p.stock<=p.reorder?"Reorder":"In stock"}">${p.stock<=p.reorder?"Reorder":"In stock"}</span></td></tr>`).join("")}
       </tbody></table></div></div></div>
-      <div class="panel"><div class="panel-header"><h2>Recent movements</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Type</th><th class="text-right">Qty</th></tr></thead><tbody>
-      ${DB.stockMoves.slice().reverse().slice(0,10).map((m)=>`<tr><td>${formatDate(m.date)}</td><td>${escapeHTML(m.product)}</td><td>${escapeHTML(m.type)}</td><td class="text-right">${movementChange(m)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">No movements yet</td></tr>`}
+      <div class="panel"><div class="panel-header"><h2 data-i18n="Recent movements">Recent movements</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Date">Date</th><th data-i18n="Product">Product</th><th data-i18n="Type">Type</th><th class="text-right" data-i18n="Qty">Qty</th></tr></thead><tbody>
+      ${DB.stockMoves.slice().reverse().slice(0,10).map((m)=>`<tr><td>${formatDate(m.date)}</td><td>${escapeHTML(m.product)}</td><td ${["Stock in", "Stock out", "Adjustment", "Invoice"].includes(m.type) ? `data-i18n="${escapeHTML(m.type)}"` : ""}>${escapeHTML(m.type)}</td><td class="text-right">${movementChange(m)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty" data-i18n="No movements yet">No movements yet</td></tr>`}
       </tbody></table></div></div></div>
     </div>`;
 }
@@ -25,10 +25,10 @@ function showStockMove() {
   }
   openModal("Record stock movement", `
     <form id="stockForm" class="form-grid">
-      <div class="field"><label for="stockProduct">Product</label><select id="stockProduct" name="product">${DB.products.map((p)=>`<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</option>`).join("")}</select></div>
-      <div class="field"><label for="stockType">Movement</label><select id="stockType" name="type"><option>Stock in</option><option>Stock out</option><option>Adjustment</option></select></div>
-      <div class="field full"><label id="stockQtyLabel" for="stockQty">Quantity</label><input id="stockQty" name="qty" type="number" min="1" step="1" value="1" required></div>
-    </form>`, `<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveMoveBtn">Save</button>`);
+      <div class="field"><label for="stockProduct" data-i18n="Product">Product</label><select id="stockProduct" name="product">${DB.products.map((p)=>`<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</option>`).join("")}</select></div>
+      <div class="field"><label for="stockType" data-i18n="Movement">Movement</label><select id="stockType" name="type"><option value="Stock in" data-i18n="Stock in">Stock in</option><option value="Stock out" data-i18n="Stock out">Stock out</option><option value="Adjustment" data-i18n="Adjustment">Adjustment</option></select></div>
+      <div class="field full"><label id="stockQtyLabel" for="stockQty" data-i18n-live>Quantity</label><input id="stockQty" name="qty" type="number" min="1" step="1" value="1" required></div>
+    </form>`, `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveMoveBtn" data-i18n="Save">Save</button>`);
   const typeInput = document.getElementById("stockType");
   const qtyInput = document.getElementById("stockQty");
   const qtyLabel = document.getElementById("stockQtyLabel");

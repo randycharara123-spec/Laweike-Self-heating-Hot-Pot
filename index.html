@@ -17,38 +17,43 @@
         <span class="brand-name">Smart Stock</span>
       </div>
       <nav class="nav">
-        <a href="#dashboard" data-tab="dashboard" class="nav-item active"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
-        <a href="#accounts" data-tab="accounts" class="nav-item"><i data-lucide="book-open"></i><span>Accounts</span></a>
-        <a href="#products" data-tab="products" class="nav-item"><i data-lucide="package"></i><span>Products</span></a>
+        <a href="#dashboard" data-tab="dashboard" class="nav-item active"><i data-lucide="layout-dashboard"></i><span data-i18n="Dashboard">Dashboard</span></a>
+        <a href="#accounts" data-tab="accounts" class="nav-item"><i data-lucide="book-open"></i><span data-i18n="Accounts">Accounts</span></a>
+        <a href="#products" data-tab="products" class="nav-item"><i data-lucide="package"></i><span data-i18n="Products">Products</span></a>
         <details id="salesMenu" class="sales-menu">
-          <summary class="nav-toggle"><i data-lucide="shopping-bag"></i><span>Sales</span></summary>
-          <div class="nav-submenu" aria-label="Sales pages">
-            <a href="#invoices" data-tab="invoices" class="nav-item"><i data-lucide="file-text"></i><span>Invoices</span></a>
-            <a href="#receipt" data-tab="receipt" class="nav-item"><i data-lucide="receipt"></i><span>Receipt</span></a>
-            <a href="#return-sales" data-tab="return-sales" aria-disabled="true" class="nav-item nav-item-placeholder"><i data-lucide="corner-up-left"></i><span>Return Sales</span></a>
-            <a href="#warehouse" data-tab="warehouse" class="nav-item"><i data-lucide="warehouse"></i><span>Warehouse</span></a>
-            <a href="#creditnotes" data-tab="creditnotes" class="nav-item"><i data-lucide="rotate-ccw"></i><span>Credit Notes</span></a>
+          <summary class="nav-toggle"><i data-lucide="shopping-bag"></i><span data-i18n="Sales">Sales</span></summary>
+          <div class="nav-submenu" aria-label="Sales pages" data-i18n-aria-label="Sales pages">
+            <a href="#invoices" data-tab="invoices" class="nav-item"><i data-lucide="file-text"></i><span data-i18n="Invoices">Invoices</span></a>
+            <a href="#receipt" data-tab="receipt" class="nav-item"><i data-lucide="receipt"></i><span data-i18n="Receipt">Receipt</span></a>
+            <a href="#return-sales" data-tab="return-sales" aria-disabled="true" class="nav-item nav-item-placeholder"><i data-lucide="corner-up-left"></i><span data-i18n="Return Sales">Return Sales</span></a>
+            <a href="#warehouse" data-tab="warehouse" class="nav-item"><i data-lucide="warehouse"></i><span data-i18n="Warehouse">Warehouse</span></a>
+            <a href="#creditnotes" data-tab="creditnotes" class="nav-item"><i data-lucide="rotate-ccw"></i><span data-i18n="Credit Notes">Credit Notes</span></a>
           </div>
         </details>
-        <a href="Expenses" data-tab="Expenses" class="nav-item"><i data-lucide="zap"></i><span>Expenses</span></a>
-        <a href="#profile" data-tab="profile" class="nav-item"><i data-lucide="user-round"></i><span>Profile</span></a>
+        <a href="Expenses" data-tab="Expenses" class="nav-item"><i data-lucide="zap"></i><span data-i18n="Expenses">Expenses</span></a>
+        <a href="#profile" data-tab="profile" class="nav-item"><i data-lucide="user-round"></i><span data-i18n="Profile">Profile</span></a>
       </nav>
       <div class="sidebar-footer">
         <button id="endOfDayBtn" class="btn btn-sm" style="width:100%;justify-content:center;margin-bottom:8px">
-          <i data-lucide="calendar-check"></i> End of Day
+          <i data-lucide="calendar-check"></i> <span data-i18n="End of Day">End of Day</span>
         </button>
         <button id="themeToggle" class="btn btn-secondary btn-sm" style="width:100%;justify-content:center">
-          <i data-lucide="moon"></i> <span id="themeLabel">Dark Mode</span>
+          <i data-lucide="moon"></i> <span id="themeLabel" data-i18n-live>Dark Mode</span>
         </button>
         <button id="logoutBtn" class="btn btn-danger btn-sm" style="width:100%;justify-content:center;margin-top:8px">
-          <i data-lucide="log-out"></i> Log Out
+          <i data-lucide="log-out"></i> <span data-i18n="Log Out">Log Out</span>
         </button>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <h1 id="pageTitle">Dashboard</h1>
+        <h1 id="pageTitle" data-i18n-live>Dashboard</h1>
+        <div class="language-control">
+          <label for="languageSelect" data-i18n="Language">Language</label>
+          <select id="languageSelect" aria-describedby="languageStatus"></select>
+          <span id="languageStatus" role="status" class="sr-only"></span>
+        </div>
         <div class="topbar-actions" id="topbarActions"></div>
       </header>
       <section id="content" class="content"></section>
@@ -58,7 +63,11 @@
   <div id="modalBackdrop" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-header">
-        <h2 id="modalTitle">Modal</h2>
+        <h2 id="modalTitle" data-i18n-live>Modal</h2>
+        <div class="language-control">
+          <label for="modalLanguageSelect" data-i18n="Language">Language</label>
+          <select id="modalLanguageSelect" aria-describedby="languageStatus"></select>
+        </div>
         <button class="modal-close" id="modalClose">✕</button>
       </div>
       <div class="modal-body" id="modalBody"></div>
@@ -66,8 +75,10 @@
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" data-i18n-live></div>
 
+  <script src="vendor/i18next/i18next.min.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/auth.js"></script>
   <script src="vendor/zxing/index.min.js"></script>
