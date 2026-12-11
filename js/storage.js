@@ -90,8 +90,16 @@ function validateDB(value) {
     invoices: records("invoices", (i) => {
       if (!Array.isArray(i.items)) throw new Error(`Invoice ${i.id || ""} must have an items array.`);
       if (!["Draft", "Sent", "Paid"].includes(i.status)) throw new Error(`Invalid invoice status in ${i.id || "backup"}.`);
+      if (i.currency != null && i.currency !== "USD") throw new Error(`Unsupported invoice currency in ${i.id || "backup"}.`);
+      if (i.priceType != null && i.priceType !== "Standard") throw new Error(`Unsupported invoice price type in ${i.id || "backup"}.`);
+      if (i.taxRate > 100 || i.discountRate > 100) throw new Error(`Invalid invoice rate in ${i.id || "backup"}.`);
       return {
         id: text(i, "id"), number: text(i, "number"), customer: text(i, "customer"), date: text(i, "date"),
+        customerEmail: text(i, "customerEmail", false), customerPhone: text(i, "customerPhone", false),
+        currency: i.currency == null ? "USD" : text(i, "currency"),
+        dueDate: text(i, "dueDate", false), priceType: i.priceType == null ? "Standard" : text(i, "priceType"),
+        taxRate: number(i, "taxRate", { required: false }), discountRate: number(i, "discountRate", { required: false }),
+        taxAmount: number(i, "taxAmount", { required: false }),
         status: i.status, total: number(i, "total"),
         items: i.items.map((item) => {
           if (!item || typeof item !== "object" || Array.isArray(item)) {
@@ -217,7 +225,7 @@ function getCustomerBalance(name) {
 }
 function getFinancialSummary() {
   const paidInvoices = DB.invoices.filter((invoice) => invoice.status === "Paid");
-  const paidSales = paidInvoices.reduce((sum, invoice) => sum + invoice.total, 0);
+  const paidSales = paidInvoices.reduce((sum, invoice) => sum + invoice.total - (invoice.taxAmount || 0), 0);
   const creditNotes = DB.creditNotes.reduce((sum, credit) => sum + credit.amount, 0);
   const costOfGoods = paidInvoices.reduce((invoiceSum, invoice) => invoiceSum + invoice.items.reduce((itemSum, item) => {
     const product = DB.products.find((candidate) => candidate.id === item.productId || candidate.name === item.name);

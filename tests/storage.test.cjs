@@ -114,3 +114,48 @@ test("end of day summary totals categories and expected cash", () => {
   assert.equal(context.eodDiscrepancy(60.1, 60), 0.1);
   assert.throws(() => context.validateDB({ ...db, transactions: [{ id: "x", date: d, type: "Bogus", amount: 1 }] }), /transaction type/);
 });
+
+test("invoice summary applies discount before tax, rounding amounts to cents", () => {
+  const context = createContext();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/invoices.js"), "utf8"), context);
+  const totals = context.invoiceTotals([{ price: 19.99, qty: 2 }, { price: 3.25, qty: 3 }], 10, 7.5);
+  assert.deepEqual(JSON.parse(JSON.stringify(totals)), {
+    itemsTotal: 49.73, discount: 4.97, tax: 3.36, total: 48.12
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(context.invoiceTotals([{ price: 0.05, qty: 1 }], 10, 10))), {
+    itemsTotal: 0.05, discount: 0.01, tax: 0, total: 0.04
+  });
+});
+
+test("invoice details survive validation, old invoices remain readable, and tax is excluded from sales", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  Object.assign(db.invoices[0], {
+    customerEmail: "customer@example.com", customerPhone: "123", dueDate: "2026-03-04",
+    currency: "USD", priceType: "Standard", discountRate: 10, taxRate: 5, taxAmount: 4.32, total: 90.72
+  });
+  const validated = context.validateDB(db);
+  assert.equal(validated.invoices[0].customerEmail, "customer@example.com");
+  assert.equal(validated.invoices[0].dueDate, "2026-03-04");
+  assert.equal(validated.invoices[0].discountRate, 10);
+  assert.equal(validated.invoices[0].taxAmount, 4.32);
+  context.testDB = validated;
+  assert.ok(Math.abs(vm.runInContext("DB = testDB; getFinancialSummary().sales", context) - 86.4) < 1e-10);
+  const old = context.validateDB(context.sampleDB()).invoices[0];
+  assert.equal(old.currency, "USD");
+  assert.equal(old.taxAmount, 0);
+  db.invoices[0].currency = "EUR";
+  assert.throws(() => context.validateDB(db), /Unsupported invoice currency/);
+  db.invoices[0].currency = "USD";
+  db.invoices[0].discountRate = 101;
+  assert.throws(() => context.validateDB(db), /Invalid invoice rate/);
+});
+
+test("invoice stock check combines repeated products before deducting stock", () => {
+  const context = createContext();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/invoices.js"), "utf8"), context);
+  const product = { id: "p1", stock: 5 };
+  assert.equal(context.invoiceStockQuantities([{ product, qty: 2 }, { product, qty: 3 }]).get("p1"), 5);
+  assert.throws(() => context.invoiceStockQuantities([{ product, qty: 3 }, { product, qty: 3 }]), /combined quantity/);
+  assert.equal(product.stock, 5);
+});

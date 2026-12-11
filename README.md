@@ -42,8 +42,15 @@ You can also open `index.html` directly, but a local HTTP server matches GitHub 
 Invoices in `Draft` status do not change stock. Saving an invoice as `Sent` or `Paid`
 deducts stock and records a signed movement; insufficient stock is rejected. Customer
 balances include sent invoices less credit notes. The dashboard counts paid invoices,
-subtracts credit notes, and estimates profit after item cost and expenses; it is not a
+excluding invoice tax, subtracts credit notes, and estimates profit after item cost and expenses; it is not a
 substitute for a formal accounting ledger.
+
+Invoice creation supports multiple product lines, USD, and standard pricing. Line win is
+the difference between selling price and cost times quantity; win percentage is win divided
+by the line sales total (before invoice-level discount and tax). A zero-sales line has no
+win percentage. Discount and tax are percentages, applied in that order, with each amount
+rounded to cents. Barcodes, packs, and separate warehouses are not tracked; All Quant shows
+the product's current stock in the single inventory pool.
 
 Data is stored in the browser's localStorage. Utilities provides JSON backup import and
 export; imports are validated before replacing current data. Resetting data restores the

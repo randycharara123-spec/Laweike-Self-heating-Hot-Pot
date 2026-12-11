@@ -117,6 +117,14 @@ textarea { min-height: 90px; resize: vertical; }
 .modal-header h2 { margin: 0; }
 .modal-close { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; }
 .modal-body { padding: 16px; }
+.modal:has(#invoiceForm) { width: min(1400px, 100%); }
+.invoice-section + .invoice-section { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; }
+.invoice-section h3 { margin: 0 0 14px; }
+.invoice-items { min-width: 1300px; }
+.invoice-items input { min-width: 85px; }
+.invoice-items select { min-width: 160px; }
+.invoice-section .table-wrap { margin-bottom: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .toast {
   position: fixed; right: 24px; bottom: 24px; z-index: 200; max-width: 340px;
   padding: 12px 16px; border-radius: 8px; background: #1e293b; color: #fff; box-shadow: var(--shadow);
