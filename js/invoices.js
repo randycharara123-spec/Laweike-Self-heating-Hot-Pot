@@ -63,7 +63,7 @@ function editInvoice() {
         <div class="table-wrap"><table class="invoice-items"><thead><tr><th>Line</th><th>Barcode</th><th>Description</th><th>Pack</th><th>Quantity</th><th>Price</th><th>Total Win</th><th>Warehouse</th><th>All Quant</th><th>Total</th><th>Win Percentage</th><th><span class="sr-only">Remove line</span></th></tr></thead>
           <tbody id="invoiceRows"></tbody></table></div>
         <button type="button" class="btn btn-secondary btn-sm" id="addInvoiceLine">Add item</button>
-        <p class="muted">Barcodes and packs are not tracked. All Quant is the current stock in the single inventory pool. Win is before invoice-level discount and tax.</p>
+        <p class="muted">Invoice lines do not use product barcodes or pack details. All Quant is the current stock in the single inventory pool. Win is before invoice-level discount and tax.</p>
         <p class="muted">Draft invoices do not affect stock. Sent and paid invoices deduct stock when saved.</p>
       </section>
       <section class="invoice-section" aria-labelledby="invoiceSummaryTitle">
@@ -111,9 +111,9 @@ function editInvoice() {
   };
   const addLine = () => {
     const row = document.createElement("tr");
-    row.innerHTML = `<td class="invoice-line-number"></td><td>Not tracked</td>
+    row.innerHTML = `<td class="invoice-line-number"></td><td>Not used</td>
       <td><select class="invoice-product" aria-label="Product" required>${DB.products.map((product) => `<option value="${escapeHTML(product.id)}">${escapeHTML(product.name)}</option>`).join("")}</select></td>
-      <td>Not tracked</td><td><input class="invoice-qty" aria-label="Quantity" type="number" min="1" step="1" value="1" required></td>
+      <td>Not used</td><td><input class="invoice-qty" aria-label="Quantity" type="number" min="1" step="1" value="1" required></td>
       <td><input class="invoice-price" aria-label="Price" type="number" min="0" step=".01" value="${DB.products[0].price}" required></td>
       <td class="invoice-win"></td><td>Single inventory</td><td class="invoice-stock"></td>
       <td class="invoice-line-total"></td><td class="invoice-win-percent"></td>

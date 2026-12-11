@@ -51,8 +51,15 @@ Invoice creation supports multiple product lines, USD, and standard pricing. Lin
 the difference between selling price and cost times quantity; win percentage is win divided
 by the line sales total (before invoice-level discount and tax). A zero-sales line has no
 win percentage. Discount and tax are percentages, applied in that order, with each amount
-rounded to cents. Barcodes, packs, and separate warehouses are not tracked; All Quant shows
-the product's current stock in the single inventory pool.
+rounded to cents. Invoice lines do not use product barcodes, pack details, or additional
+price tiers; All Quant shows the product's current stock in the single inventory pool.
+
+Products support an optional barcode, description, pack type and size, box cost, and
+additional named price tiers. These are stored in backups; invoices continue to use the
+standard price, and pack details do not change stock or cost calculations. The camera
+scanner requires HTTPS (or localhost) and camera permission; barcodes can also be entered
+manually. Scanning is performed locally using the browser's `BarcodeDetector` or the
+bundled Apache-2.0-licensed ZXing library (`@zxing/library` 0.23.0).
 
 Data is stored in the browser's localStorage. Utilities provides JSON backup import and
 export; imports are validated before replacing current data.

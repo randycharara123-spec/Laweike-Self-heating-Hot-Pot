@@ -42,6 +42,36 @@ test("rejects duplicate product SKUs and invoice numbers in imported backups", (
   assert.throws(() => context.validateDB(another), /duplicate invoice number/);
 });
 
+test("product details and price tiers survive validation and legacy products remain readable", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  const legacy = context.validateDB(db).products[0];
+  assert.equal(legacy.barcode, "");
+  assert.equal(legacy.packSize, null);
+  assert.equal(legacy.boxCost, null);
+  assert.equal(legacy.priceTiers.length, 0);
+  Object.assign(db.products[0], {
+    barcode: "001234", description: "Test", packType: "Box", packSize: 12, boxCost: 15.5,
+    priceTiers: [{ name: "Retail", price: 2.5 }, { name: "Wholesale", price: 2 }]
+  });
+  const product = context.validateDB(JSON.parse(JSON.stringify(context.validateDB(db)))).products[0];
+  assert.equal(product.barcode, "001234");
+  assert.equal(product.description, "Test");
+  assert.equal(product.packType, "Box");
+  assert.equal(product.packSize, 12);
+  assert.equal(product.boxCost, 15.5);
+  assert.deepEqual(JSON.parse(JSON.stringify(product.priceTiers)), db.products[0].priceTiers);
+  db.products[0].packSize = 1.5;
+  assert.throws(() => context.validateDB(db), /packSize/);
+  db.products[0].packSize = 12;
+  db.products[0].priceTiers.push({ name: " retail ", price: 3 });
+  assert.throws(() => context.validateDB(db), /Duplicate price tier/);
+  db.products[0].priceTiers = [{ name: "Tier", price: -1 }];
+  assert.throws(() => context.validateDB(db), /price/);
+  db.products[0].priceTiers = {};
+  assert.throws(() => context.validateDB(db), /price tiers/);
+});
+
 test("calculates paid sales, cost, expenses, credits, and customer balances consistently", () => {
   const context = createContext();
   const db = context.sampleDB();
