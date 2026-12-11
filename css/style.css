@@ -111,6 +111,12 @@ input, select, textarea {
   background: var(--panel); color: var(--text); padding: 9px 10px;
 }
 textarea { min-height: 90px; resize: vertical; }
+.barcode-input { display: flex; gap: 8px; }
+.barcode-input input { min-width: 0; }
+#barcodeVideo { width: 100%; max-height: 240px; background: #111; object-fit: contain; }
+#barcodeStatus { margin: 0; }
+.product-price-tier { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.product-price-tier input { min-width: 0; }
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
   background: rgba(15,23,42,.55); padding: 20px;

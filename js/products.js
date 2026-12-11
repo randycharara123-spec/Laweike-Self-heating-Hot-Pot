@@ -51,15 +51,50 @@ function editProduct(product) {
       </select></div>
       <div class="field"><label>Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
       <div class="field"><label>Cost</label><input name="cost" type="number" min="0" step=".01" value="${p.cost}"></div>
-      <div class="field"><label>Price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
+      <div class="field"><label>Standard price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
       <div class="field"><label>Opening stock</label><input name="stock" type="number" min="0" value="${p.stock}"></div>
+      <div class="field"><label for="productBarcode">Barcode</label><div class="barcode-input">
+        <input id="productBarcode" name="barcode" value="${escapeHTML(p.barcode || "")}">
+        <button type="button" class="btn btn-secondary" id="scanProductBarcode" aria-label="Scan barcode with camera" title="Scan barcode with camera">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h2v16H2zm3 0h1v16H5zm3 0h3v16H8zm4 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h2v16h-2z"/></svg>
+        </button>
+      </div></div>
+      <div class="field full hidden" id="barcodeScanner">
+        <video id="barcodeVideo" playsinline muted aria-label="Camera barcode preview"></video>
+        <p id="barcodeStatus" class="muted" role="status"></p>
+        <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner">Close scanner</button></div>
+      </div>
+      <div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description">${escapeHTML(p.description || "")}</textarea></div>
+      <div class="field"><label for="productPackType">Pack type</label><input id="productPackType" name="packType" value="${escapeHTML(p.packType || "")}"></div>
+      <div class="field"><label for="productPackSize">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
+      <div class="field"><label for="productBoxCost">Box cost</label><input id="productBoxCost" name="boxCost" type="number" min="0" step=".01" value="${p.boxCost ?? ""}"></div>
+      <div class="field full"><label>Additional price tiers</label>
+        <div id="productPriceTiers">${(p.priceTiers || []).map(productPriceTierRow).join("")}</div>
+        <div><button type="button" class="btn btn-secondary btn-sm" id="addProductPriceTier">Add price tier</button></div>
+      </div>
     </form>`,
     `<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveProductBtn">Save</button>`);
+  const form = document.getElementById("productForm");
+  const tiers = document.getElementById("productPriceTiers");
+  document.getElementById("addProductPriceTier").addEventListener("click", () => {
+    tiers.insertAdjacentHTML("beforeend", productPriceTierRow());
+    tiers.lastElementChild.querySelector(".tier-name").focus();
+  });
+  tiers.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-remove-tier]");
+    if (remove) remove.closest(".product-price-tier").remove();
+  });
+  setupProductBarcodeScanner(form);
   document.getElementById("saveProductBtn").addEventListener("click", () => {
-    const form = document.getElementById("productForm");
     if (!form.reportValidity()) return;
     const data = Object.fromEntries(new FormData(form));
     data.cost = Number(data.cost); data.price = Number(data.price); data.stock = Number(data.stock); data.reorder = Number(data.reorder);
+    data.packSize = data.packSize === "" ? null : Number(data.packSize);
+    data.boxCost = data.boxCost === "" ? null : Number(data.boxCost);
+    data.barcode = data.barcode.trim(); data.description = data.description.trim(); data.packType = data.packType.trim();
+    data.priceTiers = Array.from(tiers.querySelectorAll(".product-price-tier"), (row) => ({
+      name: row.querySelector(".tier-name").value.trim(), price: Number(row.querySelector(".tier-price").value)
+    }));
     data.sku = data.sku.trim();
     data.name = data.name.trim();
     data.category = data.category.trim();
@@ -67,12 +102,33 @@ function editProduct(product) {
       toast("SKU, name, and category are required.", "error");
       return;
     }
+    const tierNames = data.priceTiers.map((tier) => tier.name.toLowerCase());
+    if (tierNames.some((name) => !name) || new Set(tierNames).size !== tierNames.length) {
+      toast("Price tier names must be nonempty and unique.", "error");
+      return;
+    }
     if (DB.products.some((item) => item.id !== product?.id && item.sku.toLowerCase() === data.sku.toLowerCase())) {
       toast("That SKU is already in use.", "error");
       return;
     }
-    if (product) Object.assign(product, data);
-    else DB.products.push({ id: uid("P"), ...data });
-    saveDB(); closeModal(); navigate("products"); toast("Product saved", "success");
+    const previous = DB;
+    DB = { ...DB, products: product
+      ? DB.products.map((item) => item.id === product.id ? { ...item, ...data } : item)
+      : [...DB.products, { id: uid("P"), ...data }] };
+    try {
+      saveDB();
+    } catch (error) {
+      DB = previous;
+      return;
+    }
+    closeModal(); navigate("products"); toast("Product saved", "success");
   });
+}
+
+function productPriceTierRow(tier = { name: "", price: "" }) {
+  return `<div class="product-price-tier">
+    <input class="tier-name" aria-label="Price tier name" placeholder="Tier name" required value="${escapeHTML(tier.name)}">
+    <input class="tier-price" aria-label="Price tier amount" placeholder="Price" type="number" min="0" step=".01" required value="${escapeHTML(tier.price)}">
+    <button type="button" class="btn btn-secondary btn-sm" data-remove-tier aria-label="Remove price tier">Remove</button>
+  </div>`;
 }
