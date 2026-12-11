@@ -1,6 +1,6 @@
 # Smart Stock
 
-A dependency-free, browser-based ERP prototype for products, warehouse stock, invoices,
+A browser-based ERP prototype for products, warehouse stock, invoices,
 receipts, quotations, credit notes, accounts, and utilities.
 
 > **Demo limitation:** this is a local-only prototype, not a production accounting or
@@ -12,7 +12,7 @@ receipts, quotations, credit notes, accounts, and utilities.
 
 ## Run locally
 
-The project has no build step or package dependencies. Serve the repository root with Python:
+The project has no build step or package installation. Serve the repository root with Python:
 
 ```bash
 python3 -m http.server 8000
@@ -20,7 +20,21 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000/`.
 
-You can also open `index.html` directly, but a local HTTP server matches GitHub Pages behavior and avoids browser restrictions on locally served resources.
+Use an HTTP server rather than opening `index.html` directly: the language dictionaries
+are loaded using fetch, which browsers commonly block for local files.
+
+## Languages
+
+Use the language selector in the top bar (or an open dialog) to switch the interface
+immediately. The choice is saved in this browser. User-entered names and other data are
+not translated. The interface supports these 50 language codes:
+
+`en zh hi es fr ar bn pt ru ur id de ja mr sw tr ta vi ko fa ha jv it gu th pl uk ml kn my or pa ps su ro uz ig yo nl ms am ne si km so hu az el cs he`
+
+Translations are machine-generated and have not been professionally reviewed; they may
+be inaccurate, including financial terms. Some text may fall back to English. Check
+important information against English.
+The interface uses the bundled MIT-licensed i18next 25.8.18 library.
 
 ## Repository layout
 
@@ -40,6 +54,7 @@ You can also open `index.html` directly, but a local HTTP server matches GitHub 
 - `js/pdf.js` - printable document rendering
 - `js/enhancements.js` - theme, export/import, and shared UI helpers
 - `js/app.js` - navigation and dashboard
+- `js/i18n.js` and `locales/` - language selection and translation dictionaries
 - `tests/storage.test.cjs` - backup validation, inventory, and accounting tests
 
 Invoices in `Draft` status do not change stock. Saving an invoice as `Sent` or `Paid`

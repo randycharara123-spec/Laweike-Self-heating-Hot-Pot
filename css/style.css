@@ -70,6 +70,9 @@ button, input, select, textarea { font: inherit; }
 }
 [data-theme="dark"] .topbar { background: rgba(19,26,46,.92); }
 .topbar h1 { margin: 0; font-size: 22px; }
+.language-control { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; margin-inline-end: 12px; }
+.language-control label { font-size: 13px; font-weight: 700; }
+.language-control select { width: auto; max-width: 180px; }
 .topbar-actions { display: flex; gap: 8px; }
 .content { padding: 24px 28px 40px; }
 .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 18px; }
@@ -126,6 +129,7 @@ textarea { min-height: 90px; resize: vertical; }
 .modal-header, .modal-footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
 .modal-footer { justify-content: flex-end; gap: 8px; border-top: 1px solid var(--border); border-bottom: 0; }
 .modal-header h2 { margin: 0; }
+.modal-header .language-control { margin-inline-start: auto; }
 .modal-close { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; }
 .modal-body { padding: 16px; }
 .modal:has(#invoiceForm) { width: min(1400px, 100%); }

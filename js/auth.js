@@ -19,8 +19,8 @@ function initAuth() {
   screen.innerHTML = `
     <div class="card auth-card">
       <h1>Smart Stock</h1>
-      <p><strong>Demo only:</strong> this app does not authenticate users. Data is stored in this browser and is not protected from other users of this device.</p>
-      <button class="btn" id="enterDemoBtn" type="button">Continue to demo</button>
+      <p><strong data-i18n="Demo only:">Demo only:</strong> <span data-i18n="this app does not authenticate users. Data is stored in this browser and is not protected from other users of this device.">this app does not authenticate users. Data is stored in this browser and is not protected from other users of this device.</span></p>
+      <button class="btn" id="enterDemoBtn" type="button" data-i18n="Continue to demo">Continue to demo</button>
     </div>`;
   document.body.appendChild(screen);
   document.getElementById("enterDemoBtn").addEventListener("click", () => {

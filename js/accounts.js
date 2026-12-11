@@ -22,26 +22,26 @@ function renderAccounts(container) {
     }
     DB.customers.push({id:uid("C"),balance:0,...data});saveDB();closeModal();navigate("accounts");toast("Customer saved","success");
   };
-  document.getElementById("topbarActions").innerHTML=`<button class="btn" id="addCustomerBtn">Add customer</button>`;
+  document.getElementById("topbarActions").innerHTML=`<button class="btn" id="addCustomerBtn" data-i18n="Add customer">Add customer</button>`;
   document.getElementById("addCustomerBtn").addEventListener("click",()=>{
     openModal("Add customer",`<form id="customerForm" class="form-grid">
-      <div class="field"><label>Name</label><input name="name" required></div><div class="field"><label>Phone</label><input name="phone"></div>
-      <div class="field full"><label>Email</label><input name="email" type="email"></div>
-    </form>`,`<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveCustomerBtn">Save</button>`);
+      <div class="field"><label data-i18n="Name">Name</label><input name="name" required></div><div class="field"><label data-i18n="Phone">Phone</label><input name="phone"></div>
+      <div class="field full"><label data-i18n="Email">Email</label><input name="email" type="email"></div>
+    </form>`,`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
     document.getElementById("saveCustomerBtn").addEventListener("click",()=>{
       saveCustomer(document.getElementById("customerForm"));
     });
   });
-  container.innerHTML=`<div class="panel"><div class="panel-header"><h2>Customer accounts</h2></div><div class="panel-body"><p class="muted">Balance includes sent invoices less customer credit notes; drafts and paid invoices are excluded.</p><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th class="text-right">Balance</th><th></th></tr></thead><tbody>
-  ${DB.customers.map((c)=>`<tr><td><strong>${escapeHTML(c.name)}</strong></td><td>${escapeHTML(c.email)}</td><td>${escapeHTML(c.phone)}</td><td class="text-right">${money(getCustomerBalance(c.name))}</td><td class="text-right"><button class="btn btn-secondary btn-sm" data-edit-customer="${escapeHTML(c.id)}">Edit</button></td></tr>`).join("")||`<tr><td colspan="5" class="empty">No customers yet</td></tr>`}</tbody></table></div></div></div>`;
+  container.innerHTML=`<div class="panel"><div class="panel-header"><h2 data-i18n="Customer accounts">Customer accounts</h2></div><div class="panel-body"><p class="muted" data-i18n="Balance includes sent invoices less customer credit notes; drafts and paid invoices are excluded.">Balance includes sent invoices less customer credit notes; drafts and paid invoices are excluded.</p><div class="table-wrap"><table><thead><tr><th data-i18n="Name">Name</th><th data-i18n="Email">Email</th><th data-i18n="Phone">Phone</th><th class="text-right" data-i18n="Balance">Balance</th><th></th></tr></thead><tbody>
+  ${DB.customers.map((c)=>`<tr><td><strong>${escapeHTML(c.name)}</strong></td><td>${escapeHTML(c.email)}</td><td>${escapeHTML(c.phone)}</td><td class="text-right">${money(getCustomerBalance(c.name))}</td><td class="text-right"><button class="btn btn-secondary btn-sm" data-edit-customer="${escapeHTML(c.id)}" data-i18n="Edit">Edit</button></td></tr>`).join("")||`<tr><td colspan="5" class="empty" data-i18n="No customers yet">No customers yet</td></tr>`}</tbody></table></div></div></div>`;
   container.querySelectorAll("[data-edit-customer]").forEach((button)=>{
     button.addEventListener("click",()=>{
       const customer=DB.customers.find((item)=>item.id===button.dataset.editCustomer);
       if(!customer){toast("Customer not found.","error");return;}
       openModal("Edit customer",`<form id="customerForm" class="form-grid">
-        <div class="field"><label>Name</label><input name="name" value="${escapeHTML(customer.name)}" required></div><div class="field"><label>Phone</label><input name="phone" value="${escapeHTML(customer.phone)}"></div>
-        <div class="field full"><label>Email</label><input name="email" type="email" value="${escapeHTML(customer.email)}"></div>
-      </form>`,`<button class="btn btn-secondary" data-close-modal>Cancel</button><button class="btn" id="saveCustomerBtn">Save</button>`);
+        <div class="field"><label data-i18n="Name">Name</label><input name="name" value="${escapeHTML(customer.name)}" required></div><div class="field"><label data-i18n="Phone">Phone</label><input name="phone" value="${escapeHTML(customer.phone)}"></div>
+        <div class="field full"><label data-i18n="Email">Email</label><input name="email" type="email" value="${escapeHTML(customer.email)}"></div>
+      </form>`,`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
       document.getElementById("saveCustomerBtn").addEventListener("click",()=>{
         saveCustomer(document.getElementById("customerForm"),customer);
       });

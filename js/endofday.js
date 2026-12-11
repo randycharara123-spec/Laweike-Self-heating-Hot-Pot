@@ -38,28 +38,28 @@ function eodDiscrepancy(counted, expected) {
 function renderEndOfDayBody(date, counted = "") {
   const summary = summarizeDay(DB, date);
   const rows = summary.categories.map((c) => `
-    <tr><td>${escapeHTML(c.key)}</td><td class="text-right">${c.count}</td>
+    <tr><td data-i18n="${escapeHTML(c.key)}">${escapeHTML(c.key)}</td><td class="text-right">${c.count}</td>
     <td class="text-right">${c.cash ? (c.cash > 0 ? "+" : "−") : "—"}</td>
     <td class="text-right">${money(c.total)}</td></tr>`).join("");
   return `
     <div class="form-grid">
-      <div class="field"><label for="eodDate">Date</label><input id="eodDate" type="date" value="${escapeHTML(date)}"></div>
+      <div class="field"><label for="eodDate" data-i18n="Date">Date</label><input id="eodDate" type="date" value="${escapeHTML(date)}"></div>
     </div>
-    <div class="table-wrap"><table><thead><tr><th>Category</th><th class="text-right">Count</th><th class="text-right">Cash</th><th class="text-right">Total</th></tr></thead>
+    <div class="table-wrap"><table><thead><tr><th data-i18n="Category">Category</th><th class="text-right" data-i18n="Count">Count</th><th class="text-right" data-i18n="Cash">Cash</th><th class="text-right" data-i18n="Total">Total</th></tr></thead>
       <tbody>${rows}</tbody>
-      <tfoot><tr><th colspan="3">Expected cash in drawer</th><th class="text-right" id="eodExpected">${money(summary.expectedCash)}</th></tr></tfoot></table></div>
+      <tfoot><tr><th colspan="3" data-i18n="Expected cash in drawer">Expected cash in drawer</th><th class="text-right" id="eodExpected">${money(summary.expectedCash)}</th></tr></tfoot></table></div>
     <div class="form-grid" style="margin-top:16px">
-      <div class="field"><label for="eodCounted">Physical cash counted</label>
+      <div class="field"><label for="eodCounted" data-i18n="Physical cash counted">Physical cash counted</label>
         <input id="eodCounted" type="number" min="0" step=".01" value="${escapeHTML(String(counted))}" placeholder="0.00"></div>
-      <div class="field"><label>Discrepancy</label><strong id="eodDiscrepancy">—</strong></div>
+      <div class="field"><label data-i18n="Discrepancy">Discrepancy</label><strong id="eodDiscrepancy" data-i18n-live>—</strong></div>
     </div>
-    <details style="margin-top:16px"><summary><strong>Record purchase / return</strong></summary>
+    <details style="margin-top:16px"><summary><strong data-i18n="Record purchase / return">Record purchase / return</strong></summary>
       <form id="eodTxForm" class="form-grid" style="margin-top:8px">
-        <div class="field"><label>Type</label><select name="type">
-          ${["Return Sale", "Purchase", "Purchase Credit", "Return Purchase"].map((t) => `<option>${t}</option>`).join("")}</select></div>
-        <div class="field"><label>Amount</label><input name="amount" type="number" min=".01" step=".01" required></div>
-        <div class="field full"><label>Note</label><input name="note"></div>
-        <div class="field full"><button class="btn btn-secondary" type="submit">Add to ${escapeHTML(date)}</button></div>
+        <div class="field"><label data-i18n="Type">Type</label><select name="type">
+          ${["Return Sale", "Purchase", "Purchase Credit", "Return Purchase"].map((t) => `<option value="${t}" data-i18n="${t}">${t}</option>`).join("")}</select></div>
+        <div class="field"><label data-i18n="Amount">Amount</label><input name="amount" type="number" min=".01" step=".01" required></div>
+        <div class="field full"><label data-i18n="Note">Note</label><input name="note"></div>
+        <div class="field full"><button class="btn btn-secondary" type="submit" data-i18n="Add to {{date}}" data-i18n-param-date="${escapeHTML(date)}">Add to ${escapeHTML(date)}</button></div>
       </form>
     </details>`;
 }
@@ -79,7 +79,7 @@ function updateEodDiscrepancy(date) {
 
 function openEndOfDay(date = now(), counted = "") {
   openModal("End of Day", renderEndOfDayBody(date, counted),
-    `<button class="btn btn-secondary" data-close-modal>Close</button><button class="btn" onclick="window.print()">Print</button>`);
+    `<button class="btn btn-secondary" data-close-modal data-i18n="Close">Close</button><button class="btn" onclick="window.print()" data-i18n="Print">Print</button>`);
   const input = document.getElementById("eodCounted");
   input.addEventListener("input", () => updateEodDiscrepancy(date));
   document.getElementById("eodDate").addEventListener("change", (event) => {

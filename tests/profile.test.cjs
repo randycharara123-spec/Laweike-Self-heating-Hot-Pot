@@ -14,6 +14,7 @@ function setup(initial) {
   function element() {
     return {
       files: [], children: [], value: "",
+      setAttribute(name, value) { this[name] = value; },
       addEventListener(type, handler) { this[type] = handler; },
       replaceChildren() { this.children = []; this.textContent = ""; },
       appendChild(child) { this.children.push(child); }
