@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-test("section actions appear beside their headers and open the existing forms", () => {
+test("product and account actions align with their search bars and open existing forms", () => {
   const elements = {};
   const getElement = (id) => elements[id] ||= {
     innerHTML: "",
@@ -32,9 +32,16 @@ test("section actions appear beside their headers and open the existing forms", 
   ]) {
     getElement("topbarActions").innerHTML = "";
     context[render](container);
-    const header = container.innerHTML.match(new RegExp(`<div class="panel-header section-header"><h2[^>]*>${heading}</h2>[\\s\\S]*?</div></div>`));
-    assert.ok(header, heading);
-    assert.match(header[0], new RegExp(`id="${id}"`));
+    const toolbar = container.innerHTML.match(/<div class="search-toolbar">[\s\S]*?<div class="table-wrap">/);
+    if (render === "renderUtilities") {
+      const header = container.innerHTML.match(new RegExp(`<div class="panel-header section-header"><h2[^>]*>${heading}</h2>[\\s\\S]*?</div></div>`));
+      assert.ok(header, heading);
+      assert.match(header[0], new RegExp(`id="${id}"`));
+    } else {
+      assert.ok(toolbar, heading);
+      assert.match(toolbar[0], new RegExp(`id="${id}"`));
+      assert.match(toolbar[0], render === "renderProducts" ? /id="productSearch"/ : /id="customerSearch"/);
+    }
     assert.doesNotMatch(getElement("topbarActions").innerHTML, new RegExp(`id="${id}"`));
     getElement(id).click();
     assert.equal(title, expected);

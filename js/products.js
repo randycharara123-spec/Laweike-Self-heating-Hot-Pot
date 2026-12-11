@@ -1,13 +1,13 @@
 function renderProducts(container) {
   container.innerHTML = `
     <div class="panel">
-      <div class="panel-header section-header"><h2 data-i18n="Product catalogue">Product catalogue</h2><div class="section-header-actions"><span class="badge badge-blue" data-i18n="{{count}} products" data-i18n-param-count="${DB.products.length}">${DB.products.length} products</span><button class="btn" id="addProductBtn" data-i18n="Add product">Add product</button></div></div>
+      <div class="panel-header"><h2 data-i18n="Product catalogue">Product catalogue</h2></div>
       <div class="panel-body">
-        <div class="search-row"><input id="productSearch" type="search" placeholder="Search products or barcode" data-i18n-placeholder="Search products or barcode" aria-label="Search products or barcode" data-i18n-aria-label="Search products or barcode">
+        <div class="search-toolbar"><div class="search-row"><input id="productSearch" type="search" placeholder="Search products or barcode" data-i18n-placeholder="Search products or barcode" aria-label="Search products or barcode" data-i18n-aria-label="Search products or barcode">
           <button type="button" class="btn btn-secondary" id="scanSearchBarcode" aria-label="Scan barcode with camera" data-i18n-aria-label="Scan barcode with camera" title="Scan barcode with camera" data-i18n-title="Scan barcode with camera">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h2v16H2zm3 0h1v16H5zm3 0h3v16H8zm4 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h2v16h-2z"/></svg>
           </button>
-        </div>
+        </div><div class="section-header-actions"><span class="badge badge-blue" data-i18n="{{count}} products" data-i18n-param-count="${DB.products.length}">${DB.products.length} products</span><button class="btn" id="addProductBtn" data-i18n="Add product">Add product</button></div></div>
         <div class="hidden search-scanner" id="searchBarcodeScanner">
           <video id="searchBarcodeVideo" playsinline muted aria-label="Camera barcode preview" data-i18n-aria-label="Camera barcode preview"></video>
           <p id="searchBarcodeStatus" class="muted" role="status" data-i18n-live></p>
