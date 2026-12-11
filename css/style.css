@@ -47,14 +47,19 @@ button, input, select, textarea { font: inherit; }
 .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: white; background: var(--primary); }
 .nav { display: grid; gap: 4px; width: 100%; min-width: 0; margin-top: 18px; }
-.nav-group, .nav-submenu { display: grid; gap: 4px; min-width: 0; }
-.nav-submenu { padding-left: 14px; }
-.nav-item {
+.nav-submenu { display: grid; gap: 4px; min-width: 0; padding-left: 14px; }
+.sales-menu:not([open]) > .nav-submenu { display: none; }
+.nav-item, .nav-toggle {
   display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0;
   padding: 11px 12px; overflow: hidden; color: var(--muted); text-decoration: none;
   text-overflow: ellipsis; white-space: nowrap; border-radius: 8px;
 }
-.nav-item:not(.nav-item-placeholder):hover, .nav-item.active { color: var(--primary); background: rgba(99, 102, 241, .10); }
+.nav-toggle { cursor: pointer; list-style: none; }
+.nav-toggle::-webkit-details-marker { display: none; }
+.nav-toggle::after { content: "+"; margin-left: auto; font-size: 16px; }
+.sales-menu[open] > .nav-toggle::after { content: "−"; }
+.nav-item:not(.nav-item-placeholder):hover, .nav-item.active, .nav-toggle:hover { color: var(--primary); background: rgba(99, 102, 241, .10); }
+.nav-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .nav-item-placeholder { cursor: not-allowed; opacity: .7; }
 .sidebar-footer { width: 100%; min-width: 0; margin-top: auto; padding-top: 18px; }
 .main { min-width: 0; min-height: 100vh; }
@@ -158,9 +163,9 @@ textarea { min-height: 90px; resize: vertical; }
   .sidebar { width: 84px; min-width: 84px; padding-inline: 8px; }
   .brand-name { display: none; }
   .nav-submenu { padding-left: 4px; }
-  .nav-item { justify-content: flex-start; padding: 8px 4px; white-space: normal; font-size: 10px; line-height: 1.2; }
-  .nav-item i, .sidebar-footer .btn i { display: none; }
-  .nav-item span { display: block; overflow-wrap: anywhere; }
+  .nav-item, .nav-toggle { justify-content: flex-start; padding: 8px 4px; white-space: normal; font-size: 10px; line-height: 1.2; }
+  .nav-item i, .nav-toggle i, .sidebar-footer .btn i { display: none; }
+  .nav-item span, .nav-toggle span { display: block; overflow-wrap: anywhere; }
   .sidebar-footer span { display: inline; }
   .sidebar-footer .btn { min-height: 42px; padding: 4px 2px; font-size: 9px; line-height: 1.15; white-space: normal; }
   .topbar { height: auto; min-height: 64px; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }

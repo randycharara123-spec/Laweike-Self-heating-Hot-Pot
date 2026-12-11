@@ -128,6 +128,7 @@ function renderProfile(container) {
 }
 function navigate(tab) {
   const selected=TAB_TITLES[tab]?tab:"dashboard";
+  if(["invoices","warehouse","creditnotes"].includes(selected)) document.getElementById("salesMenu").open=true;
   document.querySelectorAll(".nav-item").forEach((item)=>item.classList.toggle("active",item.dataset.tab===selected));
   document.getElementById("pageTitle").textContent=TAB_TITLES[selected];
   document.getElementById("topbarActions").innerHTML="";
@@ -146,6 +147,7 @@ document.querySelectorAll(".nav-item").forEach((item)=>{
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
 document.addEventListener("DOMContentLoaded",()=>{
   initTheme();
+  document.getElementById("logoutBtn").addEventListener("click",logOut);
   if(!initAuth()) return;
   navigate(location.hash.slice(1)||"dashboard");
 });

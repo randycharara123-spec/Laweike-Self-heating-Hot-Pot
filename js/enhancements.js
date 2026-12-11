@@ -8,10 +8,6 @@ function initTheme() {
     localStorage.setItem("supermart-theme", next);
     updateThemeLabel();
   });
-  document.getElementById("resetDataBtn").addEventListener("click", () => {
-    if (!confirm("Reset all local ERP data to sample state?")) return;
-    resetDB(); navigate("dashboard"); toast("Data reset","success");
-  });
 }
 function updateThemeLabel() {
   const dark = document.documentElement.dataset.theme === "dark";

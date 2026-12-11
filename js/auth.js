@@ -1,5 +1,18 @@
+const DEMO_SESSION_KEY = "supermart-demo-notice";
+
+function logOut() {
+  try {
+    sessionStorage.removeItem(DEMO_SESSION_KEY);
+  } catch (error) {
+    console.error("Could not end the demo session.", error);
+    toast(`Could not log out: ${error.message}`, "error");
+    return;
+  }
+  location.replace(location.href.split("#")[0]);
+}
+
 function initAuth() {
-  if (sessionStorage.getItem("supermart-demo-notice") === "accepted") return true;
+  if (sessionStorage.getItem(DEMO_SESSION_KEY) === "accepted") return true;
   const screen = document.createElement("div");
   screen.id = "authScreen";
   screen.className = "auth-screen";
@@ -11,7 +24,7 @@ function initAuth() {
     </div>`;
   document.body.appendChild(screen);
   document.getElementById("enterDemoBtn").addEventListener("click", () => {
-    sessionStorage.setItem("supermart-demo-notice", "accepted");
+    sessionStorage.setItem(DEMO_SESSION_KEY, "accepted");
     screen.remove();
     navigate(location.hash.slice(1) || "dashboard");
   });

@@ -6,7 +6,9 @@ quotations, credit notes, accounts, and utilities.
 > **Demo limitation:** this is a local-only prototype, not a production accounting or
 > inventory system. The continue screen is an acknowledgement, not authentication.
 > Data is stored in browser localStorage and is not encrypted, synchronized, or protected
-> from other users of the same browser profile. Do not enter real customer or financial data.
+> from other users of the same browser profile. Log Out only ends the current tab's demo
+> session and returns to the acknowledgement screen; it does not secure or erase data.
+> Do not enter real customer or financial data.
 
 ## Run locally
 
@@ -53,8 +55,7 @@ rounded to cents. Barcodes, packs, and separate warehouses are not tracked; All 
 the product's current stock in the single inventory pool.
 
 Data is stored in the browser's localStorage. Utilities provides JSON backup import and
-export; imports are validated before replacing current data. Resetting data restores the
-sample dataset.
+export; imports are validated before replacing current data.
 
 Profile details and the avatar photo are stored separately in this browser's localStorage,
 not in the Utilities backup. They are not synchronized across devices and can be lost when
