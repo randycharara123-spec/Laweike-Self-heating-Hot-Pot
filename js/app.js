@@ -1,6 +1,6 @@
 const TAB_TITLES = {
   dashboard:"Dashboard", products:"Products", warehouse:"Warehouse", invoices:"Invoices",
-  quotations:"Quotations", creditnotes:"Credit Notes", accounts:"Accounts", utilities:"Utilities", profile:"Profile"
+  quotations:"Quotations", creditnotes:"Credit Notes", accounts:"Accounts", Exp/utilites:"Exp/utilites", profile:"Profile"
 };
 const PROFILE_KEY = "smart-stock-profile";
 function renderDashboard(container) {
