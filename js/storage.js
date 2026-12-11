@@ -78,29 +78,11 @@ function validateDB(value) {
   }
   const TRANSACTION_TYPES = ["Return Sale", "Purchase", "Purchase Credit", "Return Purchase"];
   const normalized = {
-    products: records("products", (p) => {
-      if (p.priceTiers != null && !Array.isArray(p.priceTiers)) {
-        throw new Error(`Invalid price tiers in ${p.id || "backup"}.`);
-      }
-      const names = new Set();
-      const priceTiers = (p.priceTiers || []).map((tier) => {
-        if (!tier || typeof tier !== "object" || Array.isArray(tier)) throw new Error(`Invalid price tier in ${p.id || "backup"}.`);
-        const name = text(tier, "name").trim();
-        const key = name.toLowerCase();
-        if (names.has(key)) throw new Error(`Duplicate price tier in ${p.id || "backup"}.`);
-        names.add(key);
-        return { name, price: number(tier, "price") };
-      });
-      return {
-        id: text(p, "id"), sku: text(p, "sku"), name: text(p, "name"), category: text(p, "category"),
-        barcode: text(p, "barcode", false), description: text(p, "description", false),
-        packType: text(p, "packType", false),
-        packSize: p.packSize == null ? null : number(p, "packSize", { minimum: 1, integer: true }),
-        boxCost: p.boxCost == null ? null : number(p, "boxCost"),
-        priceTiers, cost: number(p, "cost"), price: number(p, "price"),
-        stock: number(p, "stock", { integer: true }), reorder: number(p, "reorder", { integer: true })
-      };
-    }),
+    products: records("products", (p) => ({
+      id: text(p, "id"), sku: text(p, "sku"), name: text(p, "name"), category: text(p, "category"),
+      cost: number(p, "cost"), price: number(p, "price"),
+      stock: number(p, "stock", { integer: true }), reorder: number(p, "reorder", { integer: true })
+    })),
     stockMoves: records("stockMoves", (m) => ({
       id: text(m, "id"), date: text(m, "date"), product: text(m, "product"),
       type: text(m, "type"), qty: number(m, "qty", { minimum: -Number.MAX_VALUE, integer: true })
@@ -154,6 +136,27 @@ function validateDB(value) {
       category: text(e, "category"), amount: number(e, "amount")
     }))
   };
+  normalized.products.forEach((product, index) => {
+    const p = value.products[index];
+    if (p.priceTiers != null && !Array.isArray(p.priceTiers)) {
+      throw new Error(`Invalid price tiers in ${p.id || "backup"}.`);
+    }
+    const names = new Set();
+    const priceTiers = (p.priceTiers || []).map((tier) => {
+      if (!tier || typeof tier !== "object" || Array.isArray(tier)) throw new Error(`Invalid price tier in ${p.id || "backup"}.`);
+      const name = text(tier, "name").trim();
+      const key = name.toLowerCase();
+      if (names.has(key)) throw new Error(`Duplicate price tier in ${p.id || "backup"}.`);
+      names.add(key);
+      return { name, price: number(tier, "price") };
+    });
+    Object.assign(product, {
+      barcode: text(p, "barcode", false), description: text(p, "description", false),
+      packType: text(p, "packType", false),
+      packSize: p.packSize == null ? null : number(p, "packSize", { minimum: 1, integer: true }),
+      boxCost: p.boxCost == null ? null : number(p, "boxCost"), priceTiers
+    });
+  });
   normalized.invoices.forEach((invoice) => invoice.items.forEach((item) => {
     const product = normalized.products.find((candidate) =>
       (item.productId && candidate.id === item.productId) || candidate.name === item.name

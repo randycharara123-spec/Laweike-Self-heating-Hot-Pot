@@ -45,6 +45,10 @@ function editProduct(product) {
       <div class="field"><label>SKU</label><input name="sku" required value="${escapeHTML(p.sku)}"></div>
       <div class="field"><label>Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
       <div class="field"><label>Category</label><input name="category" required value="${escapeHTML(p.category)}"></div>
+      <div class="field"><label>Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
+      <div class="field"><label>Cost</label><input name="cost" type="number" min="0" step=".01" value="${p.cost}"></div>
+      <div class="field"><label>Standard price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
+      <div class="field"><label>Opening stock</label><input name="stock" type="number" min="0" value="${p.stock}"></div>
       <div class="field"><label for="productBarcode">Barcode</label><div class="barcode-input">
         <input id="productBarcode" name="barcode" value="${escapeHTML(p.barcode || "")}">
         <button type="button" class="btn btn-secondary" id="scanProductBarcode" aria-label="Scan barcode with camera" title="Scan barcode with camera">
@@ -60,10 +64,6 @@ function editProduct(product) {
       <div class="field"><label for="productPackType">Pack type</label><input id="productPackType" name="packType" value="${escapeHTML(p.packType || "")}"></div>
       <div class="field"><label for="productPackSize">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
       <div class="field"><label for="productBoxCost">Box cost</label><input id="productBoxCost" name="boxCost" type="number" min="0" step=".01" value="${p.boxCost ?? ""}"></div>
-      <div class="field"><label>Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
-      <div class="field"><label>Cost</label><input name="cost" type="number" min="0" step=".01" value="${p.cost}"></div>
-      <div class="field"><label>Standard price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
-      <div class="field"><label>Opening stock</label><input name="stock" type="number" min="0" value="${p.stock}"></div>
       <div class="field full"><label>Additional price tiers</label>
         <div id="productPriceTiers">${(p.priceTiers || []).map(productPriceTierRow).join("")}</div>
         <div><button type="button" class="btn btn-secondary btn-sm" id="addProductPriceTier">Add price tier</button></div>
