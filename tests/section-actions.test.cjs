@@ -48,4 +48,6 @@ test("product and account actions align with their search bars and open existing
   }
   assert.match(getElement("topbarActions").innerHTML, /id="importDBBtn"/);
   assert.match(getElement("topbarActions").innerHTML, /id="exportDBBtn"/);
+  assert.ok(container.innerHTML.indexOf("Expense records") < container.innerHTML.indexOf("Total expenses"));
+  assert.ok(container.innerHTML.indexOf("</table>") < container.innerHTML.indexOf("Total expenses"));
 });
