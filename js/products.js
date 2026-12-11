@@ -6,7 +6,16 @@ function renderProducts(container) {
     <div class="panel">
       <div class="panel-header"><h2 data-i18n="Product catalogue">Product catalogue</h2><span class="badge badge-blue" data-i18n="{{count}} products" data-i18n-param-count="${DB.products.length}">${DB.products.length} products</span></div>
       <div class="panel-body">
-        <div class="search-row"><input id="productSearch" placeholder="Search name or SKU" data-i18n-placeholder="Search name or SKU"></div>
+        <div class="search-row"><input id="productSearch" type="search" placeholder="Search products or barcode" data-i18n-placeholder="Search products or barcode" aria-label="Search products or barcode" data-i18n-aria-label="Search products or barcode">
+          <button type="button" class="btn btn-secondary" id="scanSearchBarcode" aria-label="Scan barcode with camera" data-i18n-aria-label="Scan barcode with camera" title="Scan barcode with camera" data-i18n-title="Scan barcode with camera">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h2v16H2zm3 0h1v16H5zm3 0h3v16H8zm4 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h2v16h-2z"/></svg>
+          </button>
+        </div>
+        <div class="hidden search-scanner" id="searchBarcodeScanner">
+          <video id="searchBarcodeVideo" playsinline muted aria-label="Camera barcode preview" data-i18n-aria-label="Camera barcode preview"></video>
+          <p id="searchBarcodeStatus" class="muted" role="status" data-i18n-live></p>
+          <button type="button" class="btn btn-secondary btn-sm" id="stopSearchBarcodeScanner" data-i18n="Close scanner">Close scanner</button>
+        </div>
         <div class="table-wrap"><table><thead><tr><th>SKU</th><th data-i18n="Name">Name</th><th data-i18n="Category">Category</th><th data-i18n="Location">Location</th><th class="text-right" data-i18n="Cost">Cost</th><th class="text-right" data-i18n="Price">Price</th><th class="text-right" data-i18n="Stock">Stock</th><th></th></tr></thead>
         <tbody id="productRows">${productRows()}</tbody></table></div>
       </div>
@@ -14,10 +23,11 @@ function renderProducts(container) {
   document.getElementById("productSearch").addEventListener("input", (event) => {
     document.getElementById("productRows").innerHTML = productRows(event.target.value);
   });
+  setupProductBarcodeScanner(container.querySelector(".panel"), true);
 }
 function productRows(query = "") {
-  const term = query.toLowerCase();
-  const items = DB.products.filter((p) => `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(term));
+  const term = query.trim().toLowerCase();
+  const items = DB.products.filter((p) => [p.name, p.sku, p.category, p.barcode || ""].some((value) => value.toLowerCase().includes(term)));
   return items.map((p) => `
     <tr><td>${escapeHTML(p.sku)}</td><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.category)}</td><td data-i18n="${escapeHTML(p.location || "Unassigned")}">${escapeHTML(p.location || "Unassigned")}</td>
     <td class="text-right">${money(p.cost)}</td><td class="text-right">${money(p.price)}</td>

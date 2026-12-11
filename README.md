@@ -91,7 +91,9 @@ Products support an optional barcode, description, pack type and size, box cost,
 additional named price tiers. These are stored in backups; invoices continue to use the
 standard price, and pack details do not change stock or cost calculations. The camera
 scanner requires HTTPS (or localhost) and camera permission; barcodes can also be entered
-manually. Scanning is performed locally using the browser's `BarcodeDetector` or the
+manually. On the Products page, search by name, SKU, category, or barcode; the scanner
+fills the search field and filters the list. Accounts can be filtered by customer name.
+Scanning is performed locally using the browser's `BarcodeDetector` or the
 bundled Apache-2.0-licensed ZXing library (`@zxing/library` 0.23.0).
 
 Products can be labeled Store or Warehouse. Existing products without a location remain

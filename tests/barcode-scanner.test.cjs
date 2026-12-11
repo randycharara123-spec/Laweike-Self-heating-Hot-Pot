@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function createScanner({ getUserMedia, Detector, ZXing }) {
+function createScanner({ getUserMedia, Detector, ZXing, search = false }) {
   const element = () => ({
     listeners: {},
     classList: {
@@ -19,6 +19,11 @@ function createScanner({ getUserMedia, Detector, ZXing }) {
     "#barcodeScanner": element(), "#barcodeVideo": element(), "#barcodeStatus": element(),
     "#productBarcode": element(), "#stopBarcodeScanner": element(), "#scanProductBarcode": element()
   };
+  if (search) Object.assign(nodes, {
+    "#searchBarcodeScanner": nodes["#barcodeScanner"], "#searchBarcodeVideo": nodes["#barcodeVideo"],
+    "#searchBarcodeStatus": nodes["#barcodeStatus"], "#productSearch": nodes["#productBarcode"],
+    "#stopSearchBarcodeScanner": nodes["#stopBarcodeScanner"], "#scanSearchBarcode": nodes["#scanProductBarcode"]
+  });
   nodes["#barcodeVideo"].play = async () => {};
   nodes["#productBarcode"].dispatchEvent = () => {};
   nodes["#productBarcode"].focus = () => {};
@@ -28,7 +33,7 @@ function createScanner({ getUserMedia, Detector, ZXing }) {
   const context = vm.createContext({
     window: { isSecureContext: true },
     navigator: { mediaDevices: { getUserMedia } },
-    document: { getElementById: () => backdrop },
+    document: { getElementById: () => backdrop, body: element() },
     MutationObserver: class {
       constructor(callback) { observer = this; this.callback = callback; }
       observe() {}
@@ -42,7 +47,7 @@ function createScanner({ getUserMedia, Detector, ZXing }) {
   if (Detector) context.window.BarcodeDetector = context.BarcodeDetector = Detector;
   if (ZXing) context.window.ZXing = context.ZXing = ZXing;
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/barcode-scanner.js"), "utf8"), context);
-  context.setupProductBarcodeScanner(form);
+  context.setupProductBarcodeScanner(form, search);
   return {
     nodes, backdrop, form,
     start: () => nodes["#scanProductBarcode"].listeners.click(),
@@ -59,12 +64,42 @@ test("scanner populates the barcode and releases the camera", async () => {
     getUserMedia: async () => stream,
     Detector: class { async detect() { return [{ rawValue: "001234" }]; } }
   });
+
   await scanner.start();
   await new Promise(setImmediate);
   assert.equal(scanner.nodes["#productBarcode"].value, "001234");
   assert.equal(stopped, 1);
   assert.equal(scanner.nodes["#barcodeScanner"].classList.contains("hidden"), true);
   assert.equal(scanner.getObserver().disconnected, true);
+});
+
+test("product search scanner enters a barcode and stops when the page is removed", async () => {
+  let resolveCamera;
+  let stopped = 0;
+  const scanner = createScanner({
+    search: true,
+    getUserMedia: () => new Promise((resolve) => { resolveCamera = resolve; }),
+    Detector: class {}
+  });
+  const pending = scanner.start();
+  scanner.form.isConnected = false;
+  scanner.changed();
+  resolveCamera({ getTracks: () => [{ stop: () => stopped++ }] });
+  await pending;
+  assert.equal(stopped, 1);
+  assert.equal(scanner.getObserver().disconnected, true);
+
+  const scanned = createScanner({
+    search: true,
+    getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }),
+    Detector: class { async detect() { return [{ rawValue: "001234" }]; } }
+  });
+  let inputs = 0;
+  scanned.nodes["#productSearch"].dispatchEvent = () => { inputs++; };
+  await scanned.start();
+  await new Promise(setImmediate);
+  assert.equal(scanned.nodes["#productSearch"].value, "001234");
+  assert.equal(inputs, 1);
 });
 
 test("closing the modal while camera permission is pending releases the late stream", async () => {
