@@ -23,8 +23,7 @@ function renderAccounts(container) {
     }
     DB.customers.push({id:uid("C"),...data});saveDB();closeModal();navigate("accounts");toast("Customer saved","success");
   };
-  document.getElementById("topbarActions").innerHTML=`<button class="btn" id="addCustomerBtn" data-i18n="Add customer">Add customer</button>`;
-  document.getElementById("addCustomerBtn").addEventListener("click",()=>{
+  const addCustomer=()=>{
     openModal("Add customer",`<form id="customerForm" class="form-grid">
       <div class="field"><label data-i18n="Name">Name</label><input name="name" required></div><div class="field"><label data-i18n="Phone">Phone</label><input name="phone" type="tel" required></div>
       <div class="field full"><label data-i18n="Email">Email</label><input name="email" type="email"></div>
@@ -32,10 +31,11 @@ function renderAccounts(container) {
     document.getElementById("saveCustomerBtn").addEventListener("click",()=>{
       saveCustomer(document.getElementById("customerForm"));
     });
-  });
-  container.innerHTML=`<div class="panel"><div class="panel-header"><h2 data-i18n="Customer accounts">Customer accounts</h2></div><div class="panel-body"><p class="muted" data-i18n="Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.">Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.</p><div class="search-row"><input id="customerSearch" type="search" placeholder="Search customer name" data-i18n-placeholder="Search customer name" aria-label="Search customer name" data-i18n-aria-label="Search customer name"></div><div class="table-wrap"><table><thead><tr><th data-i18n="Name">Name</th><th data-i18n="Email">Email</th><th data-i18n="Phone">Phone</th><th class="text-right" data-i18n="Debit">Debit</th><th class="text-right" data-i18n="Credit">Credit</th><th class="text-right" data-i18n="Amount paid">Amount paid</th><th class="text-right" data-i18n="Remaining balance">Remaining balance</th><th></th></tr></thead><tbody>
+  };
+  container.innerHTML=`<div class="panel"><div class="panel-header section-header"><h2 data-i18n="Customer accounts">Customer accounts</h2><div class="section-header-actions"><button class="btn" id="addCustomerBtn" data-i18n="Add customer">Add customer</button></div></div><div class="panel-body"><p class="muted" data-i18n="Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.">Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.</p><div class="search-row"><input id="customerSearch" type="search" placeholder="Search customer name" data-i18n-placeholder="Search customer name" aria-label="Search customer name" data-i18n-aria-label="Search customer name"></div><div class="table-wrap"><table><thead><tr><th data-i18n="Name">Name</th><th data-i18n="Email">Email</th><th data-i18n="Phone">Phone</th><th class="text-right" data-i18n="Debit">Debit</th><th class="text-right" data-i18n="Credit">Credit</th><th class="text-right" data-i18n="Amount paid">Amount paid</th><th class="text-right" data-i18n="Remaining balance">Remaining balance</th><th></th></tr></thead><tbody>
   ${DB.customers.map((c)=>{const l=getCustomerLedger(c.name);return `<tr data-customer-name="${escapeHTML(c.name)}"><td><strong>${escapeHTML(c.name)}</strong></td><td>${escapeHTML(c.email)}</td><td>${escapeHTML(c.phone)}</td><td class="text-right">${money(l.debit)}</td><td class="text-right">${money(l.credit)}</td><td class="text-right">${money(l.amountPaid)}</td><td class="text-right">${money(l.remaining)}</td><td class="text-right"><button class="btn btn-secondary btn-sm" data-edit-customer="${escapeHTML(c.id)}" data-i18n="Edit">Edit</button> <button class="btn btn-secondary btn-sm" data-statement-customer="${escapeHTML(c.id)}" data-i18n="Statement">Statement</button></td></tr>`;}).join("")}
   <tr id="customerSearchEmpty" ${DB.customers.length ? "hidden" : ""}><td colspan="8" class="empty" data-i18n="No customers found">No customers found</td></tr></tbody></table></div></div></div>`;
+  document.getElementById("addCustomerBtn").addEventListener("click",addCustomer);
   container.querySelector("#customerSearch").addEventListener("input", (event)=>{
     const term=event.target.value.trim().toLowerCase();
     let visible=0;
