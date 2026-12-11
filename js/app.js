@@ -37,7 +37,6 @@ function dashboardDetail(type) {
 function renderDashboard(container, selectedYear = new Date().getFullYear()) {
   const financials=getFinancialSummary();
   const stockValue=DB.products.reduce((sum,p)=>sum+p.stock*p.cost,0);
-  const lowStock=DB.products.filter((p)=>p.stock<=p.reorder);
   const currentYear=new Date().getFullYear();
   const years=new Set([currentYear, currentYear-1, ...DB.annualArchives.map((archive)=>archive.year)]);
   for (const record of [...DB.invoices, ...DB.expenses, ...DB.creditNotes]) {
@@ -57,7 +56,7 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
     return `<tr><td>${entry.year}</td><td class="text-right">${money(sales)}</td><td class="text-right">${money(profit)}</td><td>${escapeHTML(entry.archivedAt.slice(0,10))}</td></tr>`;
   }).join("");
   container.innerHTML=`
-    <div class="cards-grid">
+    <div class="cards-grid dashboard-metrics">
       <button type="button" class="card dashboard-card" data-dashboard-detail="sales"><span class="card-label" data-i18n="Paid sales, net of credits">Paid sales, net of credits</span><span class="card-value positive">${money(financials.sales)}</span></button>
       <button type="button" class="card dashboard-card" data-dashboard-detail="stock"><span class="card-label" data-i18n="Stock value">Stock value</span><span class="card-value">${money(stockValue)}</span></button>
       <button type="button" class="card dashboard-card" data-dashboard-detail="expenses"><span class="card-label" data-i18n="Expenses">Expenses</span><span class="card-value negative">${money(financials.expenses)}</span></button>
@@ -68,12 +67,8 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
       <button type="button" class="dashboard-summary" data-dashboard-detail="outstanding"><strong data-i18n="Sent invoices outstanding">Sent invoices outstanding</strong><br>${money(financials.outstanding)}</button>
       <button type="button" class="dashboard-summary" data-dashboard-detail="drafts"><strong data-i18n="Draft invoices (not yet recognized)">Draft invoices (not yet recognized)</strong><br>${money(financials.drafts)}</button>
     </div></div>
-    <div class="two-col">
-      <div class="panel"><div class="panel-header"><h2 data-i18n="Recent invoices">Recent invoices</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Number">Number</th><th data-i18n="Customer">Customer</th><th data-i18n="Date">Date</th><th class="text-right" data-i18n="Total">Total</th></tr></thead><tbody>
+    <div class="panel"><div class="panel-header"><h2 data-i18n="Recent invoices">Recent invoices</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Number">Number</th><th data-i18n="Customer">Customer</th><th data-i18n="Date">Date</th><th class="text-right" data-i18n="Total">Total</th></tr></thead><tbody>
       ${recent.map(({invoice:i})=>`<tr><td>${escapeHTML(i.number)}</td><td>${escapeHTML(i.customer)}</td><td>${formatDate(i.date)}</td><td class="text-right">${money(i.total)}</td></tr>`).join("")||`<tr><td colspan="4" class="empty" data-i18n="No invoices yet">No invoices yet</td></tr>`}</tbody></table></div></div></div>
-      <div class="panel"><div class="panel-header"><h2 data-i18n="Low stock">Low stock</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Product">Product</th><th class="text-right" data-i18n="Stock">Stock</th><th class="text-right" data-i18n="Reorder">Reorder</th></tr></thead><tbody>
-      ${lowStock.map((p)=>`<tr><td><button type="button" class="product-trigger" data-edit-product="${escapeHTML(p.id)}">${escapeHTML(p.name)}</button></td><td class="text-right">${p.stock}</td><td class="text-right">${p.reorder}</td></tr>`).join("")||`<tr><td colspan="3" class="empty" data-i18n="All stocked up">All stocked up</td></tr>`}</tbody></table></div></div></div>
-    </div>
     <div class="panel"><div class="panel-header"><h2 data-i18n="Monthly sales and profit">Monthly sales and profit</h2></div><div class="panel-body">
       <div class="dashboard-controls"><label for="performanceYear" data-i18n="Year">Year</label>
       <select id="performanceYear">${[...years].sort((a,b)=>b-a).map((year)=>`<option value="${year}" ${year===selectedYear?"selected":""}>${year}</option>`).join("")}</select>

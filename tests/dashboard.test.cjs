@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-test("dashboard shows five newest invoices and exposes detail and low-stock controls", () => {
+test("dashboard shows five newest invoices and exposes metric details without a low-stock panel", () => {
   const context = vm.createContext({
     console, localStorage: { getItem() { return null; } },
     document: { addEventListener() {}, querySelectorAll() { return []; } },
@@ -30,7 +30,8 @@ test("dashboard shows five newest invoices and exposes detail and low-stock cont
   context.renderDashboard(container, 2024);
   const invoices = container.innerHTML.match(/<h2 data-i18n="Recent invoices">[\s\S]*?<\/tbody>/)[0];
   assert.deepEqual([...invoices.matchAll(/INV-(\d\d)/g)].map((match) => match[1]), ["06", "05", "04", "03", "02"]);
-  assert.match(container.innerHTML, /data-edit-product="[^"]+">Cooking Oil 2L<\/button>/);
+  assert.doesNotMatch(container.innerHTML, /data-i18n="Low stock"|data-edit-product=/);
+  assert.equal((container.innerHTML.match(/class="card dashboard-card"/g) || []).length, 5);
   assert.equal((container.innerHTML.match(/class="chart-month"/g) || []).length, 12);
   detail.click();
   assert.equal(modal.title, "Stock value");
