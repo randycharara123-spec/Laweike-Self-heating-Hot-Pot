@@ -80,6 +80,26 @@ button, input, select, textarea { font: inherit; }
 .card { padding: 18px; }
 .card-label { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .card-value { margin-top: 8px; font-size: 26px; font-weight: 800; }
+.dashboard-card { display: flex; flex-direction: column; align-items: flex-start; color: var(--text); text-align: start; cursor: pointer; }
+.dashboard-card:hover, .dashboard-card:focus-visible { border-color: var(--primary); }
+.dashboard-summary { padding: 0; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; }
+.dashboard-summary:hover strong { color: var(--primary); }
+.product-trigger { padding: 0; border: 0; background: none; color: var(--primary); text-align: start; text-decoration: underline; cursor: pointer; }
+.dashboard-controls, .chart-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.dashboard-controls select { width: auto; }
+.chart-legend { margin-bottom: 8px; font-size: 13px; }
+.legend-swatch { display: inline-block; width: 12px; height: 12px; margin-inline-end: 5px; }
+.legend-swatch.sales, .chart-bar.sales { background: var(--primary); }
+.legend-swatch.profit, .chart-bar.profit { background: var(--green); }
+.chart-scroll { overflow-x: auto; }
+.monthly-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; min-width: 480px; margin-bottom: 16px; }
+.chart-month { min-width: 0; text-align: center; font-size: 12px; }
+.chart-bars { display: flex; height: 160px; border-bottom: 1px solid var(--border); }
+.chart-track { position: relative; flex: 1; border-top: 1px solid transparent; }
+.chart-track::before { content: ""; position: absolute; top: 50%; width: 100%; border-top: 1px solid var(--border-strong); }
+.chart-bar { position: absolute; inset-inline: 2px; min-height: 0; }
+.chart-bar.above { bottom: 50%; }
+.chart-bar.below { top: 50%; }
 .positive { color: var(--green); } .negative { color: var(--red); }
 .panel { margin-bottom: 18px; overflow: hidden; }
 .panel-header { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 12px 16px; border-bottom: 1px solid var(--border); }

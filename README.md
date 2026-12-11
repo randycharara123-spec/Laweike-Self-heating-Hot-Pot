@@ -36,6 +36,23 @@ be inaccurate, including financial terms. Some text may fall back to English. Ch
 important information against English.
 The interface uses the bundled MIT-licensed i18next 25.8.18 library.
 
+## Dashboard and annual archives
+
+Select a dashboard figure to inspect its contributing records, or select a low-stock
+product to edit it. Recent invoices are ordered by invoice date, newest first. The
+monthly chart and its accessible table use invoice, credit-note, and expense dates:
+sales are paid invoice totals excluding tax, less credit notes; estimated profit also
+subtracts item cost and expenses. Receipts do not change these figures or invoice status.
+Numbers are estimates, not an accounting ledger.
+
+Choose a completed year to save a fixed snapshot of its twelve monthly sales and profit
+figures. Archived years appear in the comparison table and their snapshots are shown
+when selected. Later changes to transactions do not alter a snapshot unless **Refresh
+archive** is explicitly confirmed. Archiving does not remove transactions. Archives are
+stored with the database in this browser and included in Utilities backups; clearing
+browser data without a backup loses them. New dashboard labels fall back to English
+until translated.
+
 ## Repository layout
 
 - `index.html` - application shell

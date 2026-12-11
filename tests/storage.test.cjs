@@ -255,3 +255,50 @@ test("customer ledger debits issued invoices and credits receipts by date", () =
     { date: "2026-02-04", debit: 0, credit: 5, balance: 55 }
   ]);
 });
+
+test("monthly performance applies existing financial rules and archives fixed, refreshable yearly snapshots", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  db.invoices = [
+    { id: "p", number: "P", customer: "A", date: "2020-01-05", status: "Paid", total: 110, taxAmount: 10,
+      items: [{ name: "Rice 5kg", qty: 2, price: 50, cost: 20 }] },
+    { id: "s", number: "S", customer: "A", date: "2020-01-06", status: "Sent", total: 80, items: [] },
+    { id: "q", number: "Q", customer: "A", date: "2021-01-01", status: "Paid", total: 500, items: [] }
+  ];
+  db.creditNotes = [{ id: "c", number: "C", customer: "A", date: "2020-01-10", amount: 10 }];
+  db.expenses = [{ id: "e", date: "2020-01-12", description: "Rent", category: "Other", amount: 20 }];
+  delete db.annualArchives;
+  context.input = db;
+  vm.runInContext("DB = validateDB(input)", context);
+  const months = context.getMonthlyPerformance(2020);
+  assert.equal(months.length, 12);
+  assert.deepEqual(JSON.parse(JSON.stringify(months[0])), { sales: 90, profit: 30 });
+  assert.deepEqual(JSON.parse(JSON.stringify(months[1])), { sales: 0, profit: 0 });
+  context.archiveYear(2020);
+  const first = vm.runInContext("JSON.stringify(DB.annualArchives)", context);
+  vm.runInContext("DB.invoices[0].total = 210", context);
+  assert.equal(vm.runInContext("DB.annualArchives[0].months[0].sales", context), 90);
+  assert.equal(context.getMonthlyPerformance(2020)[0].sales, 190);
+  context.archiveYear(2020);
+  assert.equal(vm.runInContext("DB.annualArchives.length", context), 1);
+  assert.equal(vm.runInContext("DB.annualArchives[0].months[0].sales", context), 190);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.validateDB(JSON.parse(vm.runInContext("JSON.stringify(DB)", context))).annualArchives)),
+    JSON.parse(vm.runInContext("JSON.stringify(DB.annualArchives)", context)));
+  assert.notEqual(first, vm.runInContext("JSON.stringify(DB.annualArchives)", context));
+  assert.throws(() => context.archiveYear(new Date().getFullYear()), /completed years/);
+  const invalid = JSON.parse(vm.runInContext("JSON.stringify(DB)", context));
+  invalid.annualArchives.push(invalid.annualArchives[0]);
+  assert.throws(() => context.validateDB(invalid), /Duplicate annual archive/);
+  invalid.annualArchives.pop();
+  invalid.annualArchives[0].months.pop();
+  assert.throws(() => context.validateDB(invalid), /Invalid annual archive/);
+});
+
+test("a failed archive save restores the previous data", () => {
+  const context = createContext();
+  context.toast = () => {};
+  context.console = { error() {} };
+  context.localStorage.setItem = () => { throw new Error("storage unavailable"); };
+  assert.throws(() => context.archiveYear(2020), /storage unavailable/);
+  assert.equal(vm.runInContext("DB.annualArchives.length", context), 0);
+});
