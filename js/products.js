@@ -1,10 +1,7 @@
 function renderProducts(container) {
-  const actions = document.getElementById("topbarActions");
-  actions.innerHTML = `<button class="btn" id="addProductBtn" data-i18n="Add product">Add product</button>`;
-  document.getElementById("addProductBtn").addEventListener("click", () => editProduct());
   container.innerHTML = `
     <div class="panel">
-      <div class="panel-header"><h2 data-i18n="Product catalogue">Product catalogue</h2><span class="badge badge-blue" data-i18n="{{count}} products" data-i18n-param-count="${DB.products.length}">${DB.products.length} products</span></div>
+      <div class="panel-header section-header"><h2 data-i18n="Product catalogue">Product catalogue</h2><div class="section-header-actions"><span class="badge badge-blue" data-i18n="{{count}} products" data-i18n-param-count="${DB.products.length}">${DB.products.length} products</span><button class="btn" id="addProductBtn" data-i18n="Add product">Add product</button></div></div>
       <div class="panel-body">
         <div class="search-row"><input id="productSearch" type="search" placeholder="Search products or barcode" data-i18n-placeholder="Search products or barcode" aria-label="Search products or barcode" data-i18n-aria-label="Search products or barcode">
           <button type="button" class="btn btn-secondary" id="scanSearchBarcode" aria-label="Scan barcode with camera" data-i18n-aria-label="Scan barcode with camera" title="Scan barcode with camera" data-i18n-title="Scan barcode with camera">
@@ -20,6 +17,7 @@ function renderProducts(container) {
         <tbody id="productRows">${productRows()}</tbody></table></div>
       </div>
     </div>`;
+  document.getElementById("addProductBtn").addEventListener("click", () => editProduct());
   document.getElementById("productSearch").addEventListener("input", (event) => {
     document.getElementById("productRows").innerHTML = productRows(event.target.value);
   });
