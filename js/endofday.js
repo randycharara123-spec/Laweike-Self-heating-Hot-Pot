@@ -1,0 +1,103 @@
+const EOD_CATEGORIES = [
+  { key: "Sale", cash: 1 },
+  { key: "Sale Credit", cash: 0 },
+  { key: "Return Sale", cash: -1 },
+  { key: "Return Sale Credit", cash: 0 },
+  { key: "Purchase", cash: -1 },
+  { key: "Purchase Credit", cash: 0 },
+  { key: "Return Purchase", cash: 1 }
+];
+
+// Sale = paid invoices, Sale Credit = sent (unpaid) invoices, Return Sale Credit = credit notes.
+// The remaining categories come from manually recorded transactions.
+function summarizeDay(db, date) {
+  const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
+  const invoiceRows = (status) => db.invoices.filter((i) => i.date === date && i.status === status)
+    .map((i) => ({ amount: i.total }));
+  const txRows = (type) => (db.transactions || []).filter((t) => t.date === date && t.type === type);
+  const rows = {
+    "Sale": invoiceRows("Paid"),
+    "Sale Credit": invoiceRows("Sent"),
+    "Return Sale": txRows("Return Sale"),
+    "Return Sale Credit": db.creditNotes.filter((c) => c.date === date),
+    "Purchase": txRows("Purchase"),
+    "Purchase Credit": txRows("Purchase Credit"),
+    "Return Purchase": txRows("Return Purchase")
+  };
+  const categories = EOD_CATEGORIES.map(({ key, cash }) => ({
+    key, cash, count: rows[key].length, total: sum(rows[key])
+  }));
+  const expectedCash = categories.reduce((total, c) => total + c.cash * c.total, 0);
+  return { date, categories, expectedCash };
+}
+
+function eodDiscrepancy(counted, expected) {
+  return Math.round((counted - expected) * 100) / 100;
+}
+
+function renderEndOfDayBody(date, counted = "") {
+  const summary = summarizeDay(DB, date);
+  const rows = summary.categories.map((c) => `
+    <tr><td>${escapeHTML(c.key)}</td><td class="text-right">${c.count}</td>
+    <td class="text-right">${c.cash ? (c.cash > 0 ? "+" : "−") : "—"}</td>
+    <td class="text-right">${money(c.total)}</td></tr>`).join("");
+  return `
+    <div class="form-grid">
+      <div class="field"><label for="eodDate">Date</label><input id="eodDate" type="date" value="${escapeHTML(date)}"></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Category</th><th class="text-right">Count</th><th class="text-right">Cash</th><th class="text-right">Total</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><th colspan="3">Expected cash in drawer</th><th class="text-right" id="eodExpected">${money(summary.expectedCash)}</th></tr></tfoot></table></div>
+    <div class="form-grid" style="margin-top:16px">
+      <div class="field"><label for="eodCounted">Physical cash counted</label>
+        <input id="eodCounted" type="number" min="0" step=".01" value="${escapeHTML(String(counted))}" placeholder="0.00"></div>
+      <div class="field"><label>Discrepancy</label><strong id="eodDiscrepancy">—</strong></div>
+    </div>
+    <details style="margin-top:16px"><summary><strong>Record purchase / return</strong></summary>
+      <form id="eodTxForm" class="form-grid" style="margin-top:8px">
+        <div class="field"><label>Type</label><select name="type">
+          ${["Return Sale", "Purchase", "Purchase Credit", "Return Purchase"].map((t) => `<option>${t}</option>`).join("")}</select></div>
+        <div class="field"><label>Amount</label><input name="amount" type="number" min=".01" step=".01" required></div>
+        <div class="field full"><label>Note</label><input name="note"></div>
+        <div class="field full"><button class="btn btn-secondary" type="submit">Add to ${escapeHTML(date)}</button></div>
+      </form>
+    </details>`;
+}
+
+function updateEodDiscrepancy(date) {
+  const output = document.getElementById("eodDiscrepancy");
+  const input = document.getElementById("eodCounted");
+  if (input.value === "") {
+    output.textContent = "—";
+    output.className = "";
+    return;
+  }
+  const diff = eodDiscrepancy(Number(input.value), summarizeDay(DB, date).expectedCash);
+  output.textContent = diff === 0 ? "Balanced" : `${diff > 0 ? "Over" : "Short"} by ${money(Math.abs(diff))}`;
+  output.className = diff === 0 ? "positive" : "negative";
+}
+
+function openEndOfDay(date = now(), counted = "") {
+  openModal("End of Day", renderEndOfDayBody(date, counted),
+    `<button class="btn btn-secondary" data-close-modal>Close</button><button class="btn" onclick="window.print()">Print</button>`);
+  const input = document.getElementById("eodCounted");
+  input.addEventListener("input", () => updateEodDiscrepancy(date));
+  document.getElementById("eodDate").addEventListener("change", (event) => {
+    if (event.target.value) openEndOfDay(event.target.value, input.value);
+  });
+  document.getElementById("eodTxForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.target;
+    if (!form.reportValidity()) return;
+    const data = Object.fromEntries(new FormData(form));
+    DB.transactions.push({ id: uid("TX"), date, type: data.type, amount: Number(data.amount), note: data.note.trim() });
+    saveDB();
+    openEndOfDay(date, input.value);
+    toast("Transaction recorded", "success");
+  });
+  updateEodDiscrepancy(date);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("endOfDayBtn").addEventListener("click", () => openEndOfDay());
+});

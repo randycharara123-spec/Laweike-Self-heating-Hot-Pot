@@ -26,7 +26,8 @@ function sampleDB() {
       { id: uid("C"), name: "Green Market", email: "orders@greenmarket.example", phone: "555-0101", balance: 0 },
       { id: uid("C"), name: "City Corner", email: "hello@citycorner.example", phone: "555-0102", balance: 0 }
     ],
-    expenses: []
+    expenses: [],
+    transactions: []
   };
 }
 
@@ -72,6 +73,10 @@ function validateDB(value) {
     }
     return validate(record);
   });
+  if (value.transactions != null && !Array.isArray(value.transactions)) {
+    throw new Error('Backup field "transactions" must be an array.');
+  }
+  const TRANSACTION_TYPES = ["Return Sale", "Purchase", "Purchase Credit", "Return Purchase"];
   const normalized = {
     products: records("products", (p) => ({
       id: text(p, "id"), sku: text(p, "sku"), name: text(p, "name"), category: text(p, "category"),
@@ -113,6 +118,11 @@ function validateDB(value) {
       id: text(c, "id"), name: text(c, "name"), email: text(c, "email", false),
       phone: text(c, "phone", false), balance: number(c, "balance", { required: false })
     })),
+    transactions: (value.transactions || []).map((t) => {
+      if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error('Invalid record in "transactions".');
+      if (!TRANSACTION_TYPES.includes(t.type)) throw new Error(`Invalid transaction type in ${t.id || "backup"}.`);
+      return { id: text(t, "id"), date: text(t, "date"), type: t.type, amount: number(t, "amount"), note: text(t, "note", false) };
+    }),
     expenses: records("expenses", (e) => ({
       id: text(e, "id"), description: text(e, "description"), date: text(e, "date"),
       category: text(e, "category"), amount: number(e, "amount")
@@ -134,6 +144,7 @@ function validateDB(value) {
     });
   };
   for (const key of DB_ARRAYS) assertUnique(normalized[key], "id", `${key} ID`);
+  assertUnique(normalized.transactions, "id", "transactions ID");
   assertUnique(normalized.products, "sku", "product SKU");
   assertUnique(normalized.invoices, "number", "invoice number");
   assertUnique(normalized.quotations, "number", "quotation number");

@@ -95,3 +95,22 @@ test("records signed stock changes and refuses movements that would overdraw sto
     ledgerChange: -32
   });
 });
+
+test("end of day summary totals categories and expected cash", () => {
+  const context = createContext();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/endofday.js"), "utf8"), context);
+  const db = context.sampleDB();
+  const d = db.invoices[0].date;
+  db.invoices.push({ id: "i2", number: "INV-2", customer: "X", date: d, status: "Sent", items: [], total: 50 });
+  db.creditNotes.push({ id: "c1", number: "CN-1", customer: "X", date: d, amount: 5 });
+  db.transactions.push(
+    { id: "t1", date: d, type: "Return Sale", amount: 10, note: "" },
+    { id: "t2", date: d, type: "Purchase", amount: 30, note: "" },
+    { id: "t3", date: d, type: "Return Purchase", amount: 4, note: "" });
+  const validated = context.validateDB(db);
+  const summary = context.summarizeDay(validated, d);
+  assert.equal(summary.categories.find((c) => c.key === "Sale Credit").total, 50);
+  assert.equal(summary.expectedCash, 96 - 10 - 30 + 4);
+  assert.equal(context.eodDiscrepancy(60.1, 60), 0.1);
+  assert.throws(() => context.validateDB({ ...db, transactions: [{ id: "x", date: d, type: "Bogus", amount: 1 }] }), /transaction type/);
+});
