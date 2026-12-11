@@ -299,5 +299,13 @@
   "December": "December",
   "Search products or barcode": "Search products or barcode",
   "Search customer name": "Search customer name",
-  "No customers found": "No customers found"
+  "No customers found": "No customers found",
+  "Internal chat": "Internal chat",
+  "Demo chat: messages stay in this browser and are not sent to other people or devices.": "Demo chat: messages stay in this browser and are not sent to other people or devices.",
+  "Message": "Message",
+  "Send message": "Send message",
+  "No messages yet": "No messages yet",
+  "Enter a message.": "Enter a message.",
+  "Could not save the message in this browser.": "Could not save the message in this browser.",
+  "Could not load local chat. Messages were not changed.": "Could not load local chat. Messages were not changed."
 }

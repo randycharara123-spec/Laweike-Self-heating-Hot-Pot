@@ -196,6 +196,13 @@ textarea { min-height: 90px; resize: vertical; }
 .profile-page-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile-page-header h2 { margin: 0 0 4px; }
 .profile-page-header p { margin: 0; color: var(--muted); }
+.profile-short-text { min-height: 56px; }
+.profile-chat-form { display: grid; gap: 6px; }
+.profile-chat-form label { font-size: 13px; font-weight: 700; }
+.profile-chat-messages { max-height: 240px; overflow-y: auto; margin-bottom: 12px; }
+.profile-chat-message { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.profile-chat-message time { color: var(--muted); font-size: 12px; }
+.profile-chat-message p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 1100px) {
   .invoice-details .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

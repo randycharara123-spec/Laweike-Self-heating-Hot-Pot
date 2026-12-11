@@ -3,6 +3,7 @@ const TAB_TITLES = {
   quotations:"Quotations", creditnotes:"Credit Notes", accounts:"Accounts", Expenses:"Expenses", profile:"Profile"
 };
 const PROFILE_KEY = "smart-stock-profile";
+const PROFILE_CHAT_KEY = "smart-stock-profile-chat";
 const DASHBOARD_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 function dashboardDetail(type) {
@@ -131,14 +132,27 @@ function renderProfile(container) {
         <div class="field"><label for="profileJobTitle" data-i18n="Job Title">Job Title</label><input id="profileJobTitle" name="jobTitle" value="${escapeHTML(profile.jobTitle)}"></div>
         <div class="field"><label for="profileStaffId" data-i18n="Staff ID">Staff ID</label><input id="profileStaffId" name="staffId" value="${escapeHTML(profile.staffId)}"></div>
         <div class="field"><label for="profileBranch" data-i18n="Assigned branch or location">Assigned branch or location</label><input id="profileBranch" name="branch" value="${escapeHTML(profile.branch)}"></div>
-        <div class="field full"><label for="profileSchedule" data-i18n="Work schedule">Work schedule</label><textarea id="profileSchedule" name="workSchedule">${escapeHTML(profile.workSchedule)}</textarea></div>
-        <div class="field full"><label for="profileNotes" data-i18n="Shift Notes">Shift Notes</label><textarea id="profileNotes" name="shiftNotes">${escapeHTML(profile.shiftNotes)}</textarea></div>
-        <div class="field full"><button class="btn" type="submit" data-i18n="Save profile">Save profile</button></div>
+        <div class="field full"><label for="profileSchedule" data-i18n="Work schedule">Work schedule</label><textarea class="profile-short-text" rows="2" id="profileSchedule" name="workSchedule">${escapeHTML(profile.workSchedule)}</textarea></div>
+        <div class="field full"><label for="profileNotes" data-i18n="Shift Notes">Shift Notes</label><textarea class="profile-short-text" rows="2" id="profileNotes" name="shiftNotes">${escapeHTML(profile.shiftNotes)}</textarea></div>
+        <div class="field full"><div><button class="btn btn-sm" type="submit" data-i18n="Save profile">Save profile</button></div></div>
       </form>
-    </div></div>`;
+    </div></div>
+    <section class="panel" aria-labelledby="profileChatTitle">
+      <div class="panel-header"><h2 id="profileChatTitle" data-i18n="Internal chat">Internal chat</h2></div>
+      <div class="panel-body">
+        <p class="muted" data-i18n="Demo chat: messages stay in this browser and are not sent to other people or devices.">Demo chat: messages stay in this browser and are not sent to other people or devices.</p>
+        <div id="profileChatMessages" class="profile-chat-messages" aria-live="polite"></div>
+        <form id="profileChatForm" class="profile-chat-form">
+          <label for="profileChatInput" data-i18n="Message">Message</label>
+          <textarea id="profileChatInput" class="profile-short-text" rows="2" required></textarea>
+          <div><button id="profileChatSend" class="btn btn-sm" type="submit" data-i18n="Send message">Send message</button></div>
+        </form>
+      </div>
+    </section>`;
   const form=document.getElementById("profileForm");
   const photoInput=document.getElementById("profilePhoto");
   const preview=document.getElementById("profileAvatarPreview");
+  initProfileChat();
   let photo=profile.photo;
   let readVersion=0;
   let reading=false;
@@ -198,7 +212,55 @@ function renderProfile(container) {
       return;
     }
     toast("Profile saved","success");
+    const chatDraft=document.getElementById("profileChatInput").value;
     renderProfile(container);
+    document.getElementById("profileChatInput").value=chatDraft;
+  });
+}
+function initProfileChat() {
+  const messagesElement=document.getElementById("profileChatMessages");
+  const chatForm=document.getElementById("profileChatForm");
+  const input=document.getElementById("profileChatInput");
+  const send=document.getElementById("profileChatSend");
+  let messages;
+  try {
+    const saved=localStorage.getItem(PROFILE_CHAT_KEY);
+    messages=saved === null ? [] : JSON.parse(saved);
+    if (!Array.isArray(messages) || messages.some((message)=>
+      !message || typeof message.text!=="string" || !message.text.trim() ||
+      typeof message.sentAt!=="string" || !Number.isFinite(Date.parse(message.sentAt)))) {
+      throw new Error("Invalid chat data.");
+    }
+  } catch (error) {
+    console.error("Could not load local chat.",error);
+    messagesElement.textContent="Could not load local chat. Messages were not changed.";
+    messagesElement.setAttribute("data-i18n", "Could not load local chat. Messages were not changed.");
+    send.disabled=true;
+    return;
+  }
+  const render=()=>{
+    messagesElement.innerHTML=messages.map((message)=>`<article class="profile-chat-message"><time datetime="${escapeHTML(message.sentAt)}">${escapeHTML(new Date(message.sentAt).toLocaleString())}</time><p>${escapeHTML(message.text)}</p></article>`).join("") ||
+      `<p class="muted" data-i18n="No messages yet">No messages yet</p>`;
+  };
+  render();
+  chatForm.addEventListener("submit",(event)=>{
+    event.preventDefault();
+    const text=input.value.trim();
+    if (!text) {
+      toast("Enter a message.","error");
+      return;
+    }
+    const next=[...messages,{text,sentAt:new Date().toISOString()}];
+    try {
+      localStorage.setItem(PROFILE_CHAT_KEY,JSON.stringify(next));
+    } catch (error) {
+      console.error("Could not save local chat.",error);
+      toast("Could not save the message in this browser.","error");
+      return;
+    }
+    messages=next;
+    input.value="";
+    render();
   });
 }
 function navigate(tab) {
