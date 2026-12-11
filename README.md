@@ -3,12 +3,14 @@
 A browser-based ERP prototype for products, warehouse stock, invoices,
 receipts, quotations, credit notes, accounts, and utilities.
 
-> **Demo limitation:** this is a local-only prototype, not a production accounting or
-> inventory system. The continue screen is an acknowledgement, not authentication.
-> Data is stored in browser localStorage and is not encrypted, synchronized, or protected
-> from other users of the same browser profile. Log Out only ends the current tab's demo
-> session and returns to the acknowledgement screen; it does not secure or erase data.
-> Do not enter real customer or financial data.
+> **Local-only limitation:** this is a prototype, not a production accounting or identity
+> system. On first use, create a username and password; the password is stored as a salted
+> PBKDF2 hash in this browser, and signing in is limited to this browser profile. There is
+> no authentication server: someone with access to browser developer tools or the profile
+> can bypass the sign-in and read local data. Application data is not encrypted or
+> synchronized. Logging out ends the current tab's session but does not erase or secure
+> data. Clearing browser data removes the local account and application data. Do not enter
+> real customer or financial data.
 
 ## Run locally
 
@@ -59,7 +61,7 @@ until translated.
 - `css/style.css` - application styles and responsive layout
 - `css/print.css` - print and PDF styles
 - `js/storage.js` - sample data, persistence, and shared helpers
-- `js/auth.js` - demo-only data/security notice
+- `js/auth.js` - local account setup and sign-in
 - `js/products.js` - product CRUD
 - `js/warehouse.js` - stock movements and warehouse overview
 - `js/invoices.js` - invoice creation and management

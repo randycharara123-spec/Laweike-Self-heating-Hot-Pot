@@ -30,6 +30,7 @@ test("selecting Invoices opens the new invoice form", () => {
   const elements = { salesMenu: {}, pageTitle: {}, topbarActions: {}, content: {} };
   const render = () => {};
   const context = vm.createContext({
+    AUTHENTICATED: true,
     document: {
       querySelectorAll() { return [invoiceLink]; },
       getElementById(id) { return elements[id]; },
@@ -55,6 +56,7 @@ test("navigating directly to a sales page opens its menu", () => {
   const elements = { salesMenu: menu, pageTitle: {}, topbarActions: {}, content: {} };
   const render = () => {};
   const context = vm.createContext({
+    AUTHENTICATED: true,
     document: {
       querySelectorAll() { return []; },
       getElementById(id) { return elements[id]; },
@@ -75,4 +77,22 @@ test("navigating directly to a sales page opens its menu", () => {
   menu.open = false;
   context.navigate("products");
   assert.equal(menu.open, false);
+});
+
+test("unauthenticated navigation does not render private application pages", () => {
+  let pageRendered = false;
+  const context = vm.createContext({
+    AUTHENTICATED: false,
+    document: {
+      querySelectorAll() { return []; },
+      getElementById() { pageRendered = true; return {}; },
+      addEventListener() {}
+    },
+    window: { addEventListener() {} },
+    location: { hash: "" }
+  });
+  vm.runInContext(fs.readFileSync(path.join(root, "js/app.js"), "utf8"), context);
+  context.navigate("invoices");
+  assert.equal(pageRendered, false);
+  assert.equal(context.location.hash, "");
 });

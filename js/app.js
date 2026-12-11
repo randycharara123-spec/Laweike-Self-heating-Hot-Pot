@@ -264,6 +264,7 @@ function initProfileChat() {
   });
 }
 function navigate(tab) {
+  if (!AUTHENTICATED) return;
   const selected=TAB_TITLES[tab]?tab:"dashboard";
   if(["invoices","receipt","warehouse","creditnotes"].includes(selected)) document.getElementById("salesMenu").open=true;
   document.querySelectorAll(".nav-item").forEach((item)=>item.classList.toggle("active",item.dataset.tab===selected));
