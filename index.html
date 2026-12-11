@@ -18,12 +18,17 @@
       </div>
       <nav class="nav">
         <a href="#dashboard" data-tab="dashboard" class="nav-item active"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
-        <a href="#products" data-tab="products" class="nav-item"><i data-lucide="package"></i><span>Products</span></a>
-        <a href="#warehouse" data-tab="warehouse" class="nav-item"><i data-lucide="warehouse"></i><span>Warehouse</span></a>
-        <a href="#invoices" data-tab="invoices" class="nav-item"><i data-lucide="file-text"></i><span>Invoices</span></a>
-        <a href="#quotations" data-tab="quotations" class="nav-item"><i data-lucide="clipboard-list"></i><span>Quotations</span></a>
-        <a href="#creditnotes" data-tab="creditnotes" class="nav-item"><i data-lucide="rotate-ccw"></i><span>Credit Notes</span></a>
         <a href="#accounts" data-tab="accounts" class="nav-item"><i data-lucide="book-open"></i><span>Accounts</span></a>
+        <div class="nav-group">
+          <a href="#products" data-tab="products" class="nav-item"><i data-lucide="package"></i><span>Products</span></a>
+          <div class="nav-submenu" aria-label="Product pages">
+            <a href="#sales" data-tab="sales" aria-disabled="true" class="nav-item nav-item-placeholder"><i data-lucide="shopping-bag"></i><span>Sales</span></a>
+            <a href="#invoices" data-tab="invoices" class="nav-item"><i data-lucide="file-text"></i><span>Invoices</span></a>
+          </div>
+        </div>
+        <a href="#warehouse" data-tab="warehouse" class="nav-item"><i data-lucide="warehouse"></i><span>Warehouse</span></a>
+        <a href="#return-sales" data-tab="return-sales" aria-disabled="true" class="nav-item nav-item-placeholder"><i data-lucide="corner-up-left"></i><span>Return Sales</span></a>
+        <a href="#creditnotes" data-tab="creditnotes" class="nav-item"><i data-lucide="rotate-ccw"></i><span>Credit Notes</span></a>
         <a href="Expenses" data-tab="Expenses" class="nav-item"><i data-lucide="zap"></i><span>Expenses</span></a>
         <a href="#profile" data-tab="profile" class="nav-item"><i data-lucide="user-round"></i><span>Profile</span></a>
       </nav>

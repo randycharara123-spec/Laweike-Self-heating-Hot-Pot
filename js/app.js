@@ -82,7 +82,11 @@ function navigate(tab) {
   render[selected](content);
 }
 document.querySelectorAll(".nav-item").forEach((item)=>{
-  item.addEventListener("click",(event)=>{event.preventDefault();navigate(item.dataset.tab);});
+  item.addEventListener("click",(event)=>{
+    event.preventDefault();
+    if(item.getAttribute("aria-disabled")==="true")return;
+    navigate(item.dataset.tab);
+  });
 });
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
 document.addEventListener("DOMContentLoaded",()=>{
