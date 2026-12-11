@@ -1,9 +1,9 @@
-function setupProductBarcodeScanner(form) {
-  const panel = form.querySelector("#barcodeScanner");
-  const video = form.querySelector("#barcodeVideo");
-  const status = form.querySelector("#barcodeStatus");
-  const barcode = form.querySelector("#productBarcode");
-  const backdrop = document.getElementById("modalBackdrop");
+function setupProductBarcodeScanner(form, search = false) {
+  const panel = form.querySelector(search ? "#searchBarcodeScanner" : "#barcodeScanner");
+  const video = form.querySelector(search ? "#searchBarcodeVideo" : "#barcodeVideo");
+  const status = form.querySelector(search ? "#searchBarcodeStatus" : "#barcodeStatus");
+  const barcode = form.querySelector(search ? "#productSearch" : "#productBarcode");
+  const backdrop = search ? null : document.getElementById("modalBackdrop");
   let stream;
   let timer;
   let observer;
@@ -20,8 +20,8 @@ function setupProductBarcodeScanner(form) {
     if (hide) panel.classList.add("hidden");
   }
 
-  form.querySelector("#stopBarcodeScanner").addEventListener("click", () => stop());
-  form.querySelector("#scanProductBarcode").addEventListener("click", async () => {
+  form.querySelector(search ? "#stopSearchBarcodeScanner" : "#stopBarcodeScanner").addEventListener("click", () => stop());
+  form.querySelector(search ? "#scanSearchBarcode" : "#scanProductBarcode").addEventListener("click", async () => {
     stop();
     panel.classList.remove("hidden");
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -34,9 +34,9 @@ function setupProductBarcodeScanner(form) {
     }
     const current = generation;
     observer = new MutationObserver(() => {
-      if (backdrop.classList.contains("hidden") || !form.isConnected) stop();
+      if (!form.isConnected || (backdrop && backdrop.classList.contains("hidden"))) stop();
     });
-    observer.observe(backdrop, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
+    observer.observe(backdrop || document.body, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
     status.textContent = "Opening camera...";
     try {
       const detector = "BarcodeDetector" in window ? new BarcodeDetector() : null;

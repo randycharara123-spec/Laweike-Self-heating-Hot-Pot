@@ -296,5 +296,8 @@
   "September": "September",
   "October": "October",
   "November": "November",
-  "December": "December"
+  "December": "December",
+  "Search products or barcode": "Search products or barcode",
+  "Search customer name": "Search customer name",
+  "No customers found": "No customers found"
 }
