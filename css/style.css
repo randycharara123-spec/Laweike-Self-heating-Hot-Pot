@@ -125,6 +125,11 @@ textarea { min-height: 90px; resize: vertical; }
 .modal:has(#invoiceForm) { width: min(1400px, 100%); }
 .invoice-section + .invoice-section { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; }
 .invoice-section h3 { margin: 0 0 14px; }
+.invoice-details h3, .invoice-details + .invoice-section h3 { margin-bottom: 8px; }
+.invoice-details .form-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 12px; }
+.invoice-details .field { gap: 3px; }
+.invoice-details input, .invoice-details select { min-width: 0; padding: 6px 8px; }
+.invoice-details + .invoice-section { margin-top: 10px; padding-top: 10px; }
 .invoice-items { min-width: 1300px; }
 .invoice-items input { min-width: 85px; }
 .invoice-items select { min-width: 160px; }
@@ -158,6 +163,9 @@ textarea { min-height: 90px; resize: vertical; }
 .profile-page-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile-page-header h2 { margin: 0 0 4px; }
 .profile-page-header p { margin: 0; color: var(--muted); }
+@media (max-width: 1100px) {
+  .invoice-details .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 760px) {
   .app { grid-template-columns: 84px minmax(0, 1fr); gap: 0px; }
   .sidebar { width: 84px; min-width: 84px; padding-inline: 8px; }
@@ -172,4 +180,8 @@ textarea { min-height: 90px; resize: vertical; }
   .topbar-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
   .content { padding: 16px; }
   .cards-grid, .form-grid, .form-grid-3, .two-col { grid-template-columns: 1fr; }
+  .invoice-details .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 400px) {
+  .invoice-details .form-grid { grid-template-columns: 1fr; }
 }
