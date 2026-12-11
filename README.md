@@ -1,7 +1,7 @@
 # Smart Stock
 
 A dependency-free, browser-based ERP prototype for products, warehouse stock, invoices,
-quotations, credit notes, accounts, and utilities.
+receipts, quotations, credit notes, accounts, and utilities.
 
 > **Demo limitation:** this is a local-only prototype, not a production accounting or
 > inventory system. The continue screen is an acknowledgement, not authentication.
@@ -32,6 +32,7 @@ You can also open `index.html` directly, but a local HTTP server matches GitHub 
 - `js/products.js` - product CRUD
 - `js/warehouse.js` - stock movements and warehouse overview
 - `js/invoices.js` - invoice creation and management
+- `js/receipts.js` - standalone receipt entry and history
 - `js/quotations.js` - quotation management
 - `js/creditnotes.js` - credit note management
 - `js/accounts.js` - customer accounts
@@ -59,6 +60,9 @@ unassigned until edited. The label does not split stock or track transfers betwe
 
 Data is stored in the browser's localStorage. Utilities provides JSON backup import and
 export; imports are validated before replacing current data.
+Receipts include a typed-name signature and are included in backups. They are standalone
+records; saving one does not update invoices, customer balances, or accounting totals.
+The typed signature is not verified and does not provide authentication.
 
 Profile details and the avatar photo are stored separately in this browser's localStorage,
 not in the Utilities backup. They are not synchronized across devices and can be lost when

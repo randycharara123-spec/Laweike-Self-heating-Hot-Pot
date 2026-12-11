@@ -57,6 +57,37 @@ test("product locations survive validation and legacy products remain unassigned
   assert.throws(() => context.validateDB(db), /Invalid product location/);
 });
 
+test("receipt records survive validation and older backups remain compatible", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  delete db.receipts;
+  assert.equal(context.validateDB(db).receipts.length, 0);
+  const receipt = {
+    id: "r1", number: "RCT-1001", date: "2026-03-04", customer: "Green Market",
+    amount: 25.5, paymentMethod: "Card", signature: "Jane"
+  };
+  db.receipts = [receipt];
+  assert.deepEqual(JSON.parse(JSON.stringify(context.validateDB(db).receipts)), [receipt]);
+  context.testDB = context.validateDB(db);
+  assert.equal(vm.runInContext('DB = testDB; getCustomerBalance("Green Market")', context), 0);
+  assert.equal(vm.runInContext("getFinancialSummary().sales", context), 96);
+  db.receipts.push({ ...receipt, id: "r2", number: "rct-1001" });
+  assert.throws(() => context.validateDB(db), /duplicate receipt number/);
+  db.receipts.pop();
+  for (const [field, value, message] of [
+    ["date", "2026-02-30", /receipt date/],
+    ["amount", 0, /amount/],
+    ["amount", 1.001, /receipt amount/],
+    ["paymentMethod", "Unknown", /payment method/],
+    ["signature", "  ", /signature/]
+  ]) {
+    db.receipts[0] = { ...receipt, [field]: value };
+    assert.throws(() => context.validateDB(db), message);
+  }
+  db.receipts = null;
+  assert.throws(() => context.validateDB(db), /receipts.*must be an array/);
+});
+
 test("calculates paid sales, cost, expenses, credits, and customer balances consistently", () => {
   const context = createContext();
   const db = context.sampleDB();

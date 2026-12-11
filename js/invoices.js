@@ -43,7 +43,7 @@ function editInvoice() {
   }
   openModal("New invoice", `
     <form id="invoiceForm">
-      <section class="invoice-section" aria-labelledby="invoiceHeaderTitle">
+      <section class="invoice-section invoice-details" aria-labelledby="invoiceHeaderTitle">
         <h3 id="invoiceHeaderTitle">Invoice details</h3>
         <div class="form-grid form-grid-3">
           <div class="field"><label for="invoiceCustomer">Customer</label><input id="invoiceCustomer" name="customer" list="customerNames" required>

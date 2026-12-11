@@ -15,7 +15,7 @@ test("Sales groups its five pages and leaves unavailable pages disabled", () => 
     assert.equal((html.match(new RegExp(`data-tab="${tab}"`, "g")) || []).length, 1);
   }
   assert.match(menu, /data-tab="return-sales" aria-disabled="true"/);
-  assert.match(menu, /data-tab="receipt" aria-disabled="true"/);
+  assert.match(menu, /data-tab="receipt" class="nav-item"/);
   assert.match(html, /data-tab="products"/);
 });
 
@@ -37,7 +37,7 @@ test("selecting Invoices opens the new invoice form", () => {
     },
     window: { addEventListener() {} },
     location: { hash: "" },
-    renderProducts: render, renderWarehouse: render, renderInvoices: render,
+    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render,
     renderQuotations: render, renderCreditNotes: render, renderAccounts: render, renderUtilities: render,
     editInvoice() { opened++; }
   });
@@ -62,11 +62,11 @@ test("navigating directly to a sales page opens its menu", () => {
     },
     window: { addEventListener() {} },
     location: { hash: "" },
-    renderProducts: render, renderWarehouse: render, renderInvoices: render,
+    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render,
     renderQuotations: render, renderCreditNotes: render, renderAccounts: render, renderUtilities: render
   });
   vm.runInContext(fs.readFileSync(path.join(root, "js/app.js"), "utf8"), context);
-  for (const tab of ["invoices", "warehouse", "creditnotes"]) {
+  for (const tab of ["invoices", "receipt", "warehouse", "creditnotes"]) {
     menu.open = false;
     context.navigate(tab);
     assert.equal(menu.open, true);
