@@ -20,9 +20,7 @@ function dashboardDetail(type) {
       const product=DB.products.find((p)=>p.id===item.productId||p.name===item.name);
       return [invoice.date, `${invoice.number} — ${item.name}`, (item.cost ?? product?.cost ?? 0)*item.qty];
     })) },
-    outstanding: { title: "Sent invoices outstanding", rows: DB.invoices.filter((i)=>i.status==="Sent").map((i)=>[i.date, i.number, i.total]) },
-    drafts: { title: "Draft invoices (not yet recognized)", rows: DB.invoices.filter((i)=>i.status==="Draft").map((i)=>[i.date, i.number, i.total]) },
-    profit: { title: "Estimated profit", rows: [
+    profit: { title: "Net profit (estimated)", rows: [
       ["", "Paid sales, net of credits", financials.sales],
       ["", "Cost of goods sold", -financials.costOfGoods],
       ["", "Expenses", -financials.expenses]
@@ -61,12 +59,8 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
       <button type="button" class="card dashboard-card" data-dashboard-detail="stock"><span class="card-label" data-i18n="Stock value">Stock value</span><span class="card-value">${money(stockValue)}</span></button>
       <button type="button" class="card dashboard-card" data-dashboard-detail="expenses"><span class="card-label" data-i18n="Expenses">Expenses</span><span class="card-value negative">${money(financials.expenses)}</span></button>
       <button type="button" class="card dashboard-card" data-dashboard-detail="cost"><span class="card-label" data-i18n="Cost of goods sold">Cost of goods sold</span><span class="card-value">${money(financials.costOfGoods)}</span></button>
-      <button type="button" class="card dashboard-card" data-dashboard-detail="profit"><span class="card-label" data-i18n="Estimated profit">Estimated profit</span><span class="card-value ${financials.profit>=0?"positive":"negative"}">${money(financials.profit)}</span></button>
+      <button type="button" class="card dashboard-card" data-dashboard-detail="profit"><span class="card-label" data-i18n="Net profit (estimated)">Net profit (estimated)</span><span class="card-value ${financials.profit>=0?"positive":"negative"}">${money(financials.profit)}</span></button>
     </div>
-    <div class="panel"><div class="panel-body two-col">
-      <button type="button" class="dashboard-summary" data-dashboard-detail="outstanding"><strong data-i18n="Sent invoices outstanding">Sent invoices outstanding</strong><br>${money(financials.outstanding)}</button>
-      <button type="button" class="dashboard-summary" data-dashboard-detail="drafts"><strong data-i18n="Draft invoices (not yet recognized)">Draft invoices (not yet recognized)</strong><br>${money(financials.drafts)}</button>
-    </div></div>
     <div class="panel"><div class="panel-header"><h2 data-i18n="Recent invoices">Recent invoices</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Number">Number</th><th data-i18n="Customer">Customer</th><th data-i18n="Date">Date</th><th class="text-right" data-i18n="Total">Total</th></tr></thead><tbody>
       ${recent.map(({invoice:i})=>`<tr><td>${escapeHTML(i.number)}</td><td>${escapeHTML(i.customer)}</td><td>${formatDate(i.date)}</td><td class="text-right">${money(i.total)}</td></tr>`).join("")||`<tr><td colspan="4" class="empty" data-i18n="No invoices yet">No invoices yet</td></tr>`}</tbody></table></div></div></div>
     <div class="panel"><div class="panel-header"><h2 data-i18n="Monthly sales and profit">Monthly sales and profit</h2></div><div class="panel-body">

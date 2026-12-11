@@ -76,15 +76,13 @@ button, input, select, textarea { font: inherit; }
 .topbar-actions { display: flex; gap: 8px; }
 .content { padding: 24px 28px 40px; }
 .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 18px; }
-.cards-grid.dashboard-metrics { grid-template-columns: repeat(auto-fit, min(180px, 100%)); }
+.cards-grid.dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 180px)); }
 .card, .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
 .card { padding: 18px; }
 .card-label { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .card-value { margin-top: 8px; font-size: 26px; font-weight: 800; }
 .dashboard-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 0; aspect-ratio: 1; overflow: auto; overflow-wrap: anywhere; color: var(--text); text-align: start; cursor: pointer; }
 .dashboard-card:hover, .dashboard-card:focus-visible { border-color: var(--primary); }
-.dashboard-summary { padding: 0; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; }
-.dashboard-summary:hover strong { color: var(--primary); }
 .dashboard-controls, .chart-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .dashboard-controls select { width: auto; }
 .chart-legend { margin-bottom: 8px; font-size: 13px; }
@@ -220,6 +218,8 @@ textarea { min-height: 90px; resize: vertical; }
   .topbar-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
   .content { padding: 16px; }
   .cards-grid, .form-grid, .form-grid-3, .two-col { grid-template-columns: 1fr; }
+  .dashboard-card { padding: 10px; }
+  .dashboard-card .card-value { font-size: clamp(16px, 4vw, 26px); }
   .invoice-details .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media screen and (max-width: 760px) {
@@ -228,5 +228,8 @@ textarea { min-height: 90px; resize: vertical; }
   .table-wrap > table.invoice-items { min-width: 1300px; }
 }
 @media (max-width: 400px) {
+  .dashboard-card { padding: 8px; }
+  .dashboard-card .card-label { font-size: 10px; line-height: 1.15; }
+  .dashboard-card .card-value { margin-top: 4px; }
   .invoice-details .form-grid { grid-template-columns: 1fr; }
 }

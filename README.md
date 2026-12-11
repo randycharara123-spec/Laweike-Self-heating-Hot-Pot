@@ -40,8 +40,9 @@ The interface uses the bundled MIT-licensed i18next 25.8.18 library.
 
 ## Dashboard and annual archives
 
-Select a dashboard figure to inspect its contributing records. Recent invoices are
-ordered by invoice date, newest first. The
+Select a dashboard figure to inspect its contributing records. Net profit (estimated) is
+paid sales excluding tax, less credit notes, cost of goods sold, and expenses. Recent
+invoices are ordered by invoice date, newest first. The
 monthly chart and its accessible table use invoice, credit-note, and expense dates:
 sales are paid invoice totals excluding tax, less credit notes; estimated profit also
 subtracts item cost and expenses. Receipts do not change these figures or invoice status.
