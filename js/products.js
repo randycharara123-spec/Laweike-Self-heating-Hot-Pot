@@ -7,7 +7,7 @@ function renderProducts(container) {
       <div class="panel-header"><h2>Product catalogue</h2><span class="badge badge-blue">${DB.products.length} products</span></div>
       <div class="panel-body">
         <div class="search-row"><input id="productSearch" placeholder="Search name or SKU"></div>
-        <div class="table-wrap"><table><thead><tr><th>SKU</th><th>Name</th><th>Category</th><th class="text-right">Cost</th><th class="text-right">Price</th><th class="text-right">Stock</th><th></th></tr></thead>
+        <div class="table-wrap"><table><thead><tr><th>SKU</th><th>Name</th><th>Category</th><th>Location</th><th class="text-right">Cost</th><th class="text-right">Price</th><th class="text-right">Stock</th><th></th></tr></thead>
         <tbody id="productRows">${productRows()}</tbody></table></div>
       </div>
     </div>`;
@@ -19,12 +19,12 @@ function productRows(query = "") {
   const term = query.toLowerCase();
   const items = DB.products.filter((p) => `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(term));
   return items.map((p) => `
-    <tr><td>${escapeHTML(p.sku)}</td><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.category)}</td>
+    <tr><td>${escapeHTML(p.sku)}</td><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.category)}</td><td>${escapeHTML(p.location || "Unassigned")}</td>
     <td class="text-right">${money(p.cost)}</td><td class="text-right">${money(p.price)}</td>
     <td class="text-right">${p.stock}</td><td class="text-right">
       <button class="btn btn-secondary btn-sm" data-edit-product="${escapeHTML(p.id)}">Edit</button>
       <button class="btn btn-danger btn-sm" data-delete-product="${escapeHTML(p.id)}">Delete</button>
-    </td></tr>`).join("") || `<tr><td colspan="7" class="empty">No products found</td></tr>`;
+    </td></tr>`).join("") || `<tr><td colspan="8" class="empty">No products found</td></tr>`;
 }
 document.addEventListener("click", (event) => {
   const edit = event.target.closest("[data-edit-product]");
@@ -45,6 +45,10 @@ function editProduct(product) {
       <div class="field"><label>SKU</label><input name="sku" required value="${escapeHTML(p.sku)}"></div>
       <div class="field"><label>Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
       <div class="field"><label>Category</label><input name="category" required value="${escapeHTML(p.category)}"></div>
+      <div class="field"><label for="productLocation">Location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
+        <option value="" ${p.location ? "disabled" : "selected"}>${product && !p.location ? "Unassigned" : "Select location"}</option>
+        ${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" ${p.location === location ? "selected" : ""}>${location}</option>`).join("")}
+      </select></div>
       <div class="field"><label>Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
       <div class="field"><label>Cost</label><input name="cost" type="number" min="0" step=".01" value="${p.cost}"></div>
       <div class="field"><label>Price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>

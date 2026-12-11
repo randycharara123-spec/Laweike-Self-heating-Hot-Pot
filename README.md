@@ -55,6 +55,9 @@ win percentage. Discount and tax are percentages, applied in that order, with ea
 rounded to cents. Barcodes, packs, and separate warehouses are not tracked; All Quant shows
 the product's current stock in the single inventory pool.
 
+Products can be labeled Store or Warehouse. Existing products without a location remain
+unassigned until edited. The label does not split stock or track transfers between locations.
+
 Data is stored in the browser's localStorage. Utilities provides JSON backup import and
 export; imports are validated before replacing current data.
 Receipts include a typed-name signature and are included in backups. They are standalone
