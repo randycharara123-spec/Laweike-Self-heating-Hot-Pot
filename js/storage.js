@@ -20,6 +20,7 @@ function sampleDB() {
     invoices: [
       { id: uid("INV"), number: "INV-1001", customer: "Green Market", date: now(), status: "Paid", items: [{ name: "Rice 5kg", qty: 4, price: 24 }], total: 96 }
     ],
+    receipts: [],
     quotations: [],
     creditNotes: [],
     customers: [
@@ -76,6 +77,9 @@ function validateDB(value) {
   if (value.transactions != null && !Array.isArray(value.transactions)) {
     throw new Error('Backup field "transactions" must be an array.');
   }
+  if (value.receipts !== undefined && !Array.isArray(value.receipts)) {
+    throw new Error('Backup field "receipts" must be an array.');
+  }
   const TRANSACTION_TYPES = ["Return Sale", "Purchase", "Purchase Credit", "Return Purchase"];
   const normalized = {
     products: records("products", (p) => ({
@@ -111,6 +115,25 @@ function validateDB(value) {
             price: number(item, "price"), cost: item.cost == null ? null : number(item, "cost")
           };
         })
+      };
+    }),
+    receipts: value.receipts === undefined ? [] : records("receipts", (r) => {
+      const date = text(r, "date");
+      const parsedDate = new Date(`${date}T00:00:00.000Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(parsedDate.getTime()) ||
+          parsedDate.toISOString().slice(0, 10) !== date) {
+        throw new Error(`Invalid receipt date in ${r.id || "backup"}.`);
+      }
+      if (!["Cash", "Card", "Bank transfer", "Other"].includes(r.paymentMethod)) {
+        throw new Error(`Invalid receipt payment method in ${r.id || "backup"}.`);
+      }
+      const amount = number(r, "amount", { minimum: 0.01 });
+      if (!Number.isSafeInteger(Math.round(amount * 100)) || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) {
+        throw new Error(`Invalid receipt amount in ${r.id || "backup"}.`);
+      }
+      return {
+        id: text(r, "id"), number: text(r, "number"), date, customer: text(r, "customer"),
+        amount, paymentMethod: r.paymentMethod, signature: text(r, "signature")
       };
     }),
     quotations: records("quotations", (q) => ({
@@ -152,6 +175,8 @@ function validateDB(value) {
     });
   };
   for (const key of DB_ARRAYS) assertUnique(normalized[key], "id", `${key} ID`);
+  assertUnique(normalized.receipts, "id", "receipts ID");
+  assertUnique(normalized.receipts, "number", "receipt number");
   assertUnique(normalized.transactions, "id", "transactions ID");
   assertUnique(normalized.products, "sku", "product SKU");
   assertUnique(normalized.invoices, "number", "invoice number");

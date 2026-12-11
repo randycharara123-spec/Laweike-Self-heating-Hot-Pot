@@ -1,5 +1,5 @@
 const TAB_TITLES = {
-  dashboard:"Dashboard", products:"Products", warehouse:"Warehouse", invoices:"Invoices",
+  dashboard:"Dashboard", products:"Products", warehouse:"Warehouse", invoices:"Invoices", receipt:"Receipt",
   quotations:"Quotations", creditnotes:"Credit Notes", accounts:"Accounts", Expenses:"Expenses", profile:"Profile"
 };
 const PROFILE_KEY = "smart-stock-profile";
@@ -128,13 +128,13 @@ function renderProfile(container) {
 }
 function navigate(tab) {
   const selected=TAB_TITLES[tab]?tab:"dashboard";
-  if(["invoices","warehouse","creditnotes"].includes(selected)) document.getElementById("salesMenu").open=true;
+  if(["invoices","receipt","warehouse","creditnotes"].includes(selected)) document.getElementById("salesMenu").open=true;
   document.querySelectorAll(".nav-item").forEach((item)=>item.classList.toggle("active",item.dataset.tab===selected));
   document.getElementById("pageTitle").textContent=TAB_TITLES[selected];
   document.getElementById("topbarActions").innerHTML="";
   if(location.hash!==`#${selected}`) location.hash=selected;
   const content=document.getElementById("content");
-  const render={dashboard:renderDashboard,products:renderProducts,warehouse:renderWarehouse,invoices:renderInvoices,quotations:renderQuotations,creditnotes:renderCreditNotes,accounts:renderAccounts,utilities:renderUtilities,profile:renderProfile};
+  const render={dashboard:renderDashboard,products:renderProducts,warehouse:renderWarehouse,invoices:renderInvoices,receipt:renderReceipts,quotations:renderQuotations,creditnotes:renderCreditNotes,accounts:renderAccounts,utilities:renderUtilities,profile:renderProfile};
   render[selected](content);
 }
 document.querySelectorAll(".nav-item").forEach((item)=>{
