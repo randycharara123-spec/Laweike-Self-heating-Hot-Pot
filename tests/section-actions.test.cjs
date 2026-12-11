@@ -41,4 +41,6 @@ test("section actions appear beside their headers and open the existing forms", 
   }
   assert.match(getElement("topbarActions").innerHTML, /id="importDBBtn"/);
   assert.match(getElement("topbarActions").innerHTML, /id="exportDBBtn"/);
+  assert.ok(container.innerHTML.indexOf("Expense records") < container.innerHTML.indexOf("Total expenses"));
+  assert.ok(container.innerHTML.indexOf("</table>") < container.innerHTML.indexOf("Total expenses"));
 });
