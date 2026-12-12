@@ -13,7 +13,7 @@ function renderProducts(container) {
           <p id="searchBarcodeStatus" class="muted" role="status" data-i18n-live></p>
           <button type="button" class="btn btn-secondary btn-sm" id="stopSearchBarcodeScanner" data-i18n="Close scanner">Close scanner</button>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>SKU</th><th data-i18n="Name">Name</th><th data-i18n="Category">Category</th><th data-i18n="Location">Location</th><th class="text-right" data-i18n="Cost">Cost</th><th class="text-right" data-i18n="Price">Price</th><th class="text-right" data-i18n="Stock">Stock</th><th></th></tr></thead>
+        <div class="table-wrap"><table><thead><tr><th data-i18n="Name">Name</th><th data-i18n="Barcode">Barcode</th><th data-i18n="Category">Category</th><th data-i18n="Location">Location</th><th class="text-right" data-i18n="Cost">Cost</th><th class="text-right" data-i18n="Price">Price</th><th class="text-right" data-i18n="Stock">Stock</th><th></th></tr></thead>
         <tbody id="productRows">${productRows()}</tbody></table></div>
       </div>
     </div>`;
@@ -27,7 +27,7 @@ function productRows(query = "") {
   const term = query.trim().toLowerCase();
   const items = DB.products.filter((p) => [p.name, p.sku, p.category, p.barcode || ""].some((value) => value.toLowerCase().includes(term)));
   return items.map((p) => `
-    <tr><td>${escapeHTML(p.sku)}</td><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.category)}</td><td data-i18n="${escapeHTML(p.location || "Unassigned")}">${escapeHTML(p.location || "Unassigned")}</td>
+    <tr><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.barcode || "")}</td><td>${escapeHTML(p.category)}</td><td data-i18n="${escapeHTML(p.location || "Unassigned")}">${escapeHTML(p.location || "Unassigned")}</td>
     <td class="text-right">${money(p.cost)}</td><td class="text-right">${money(p.price)}</td>
     <td class="text-right">${p.stock}</td><td class="text-right">
       <button class="btn btn-secondary btn-sm" data-edit-product="${escapeHTML(p.id)}" data-i18n="Edit">Edit</button>
@@ -47,12 +47,23 @@ document.addEventListener("click", (event) => {
   }
 });
 function editProduct(product) {
-  const p = product || { sku: "", name: "", category: "", cost: 0, price: 0, stock: 0, reorder: 5 };
+  const p = product || { name: "", category: "", cost: 0, price: 0, stock: 0, reorder: 5 };
   const categories = ["Pieces", "Carton", "Pack"];
   openModal(product ? "Edit product" : "Add product", `
     <form id="productForm" class="form-grid">
-      <div class="field"><label>SKU</label><input name="sku" required value="${escapeHTML(p.sku)}"></div>
       <div class="field"><label data-i18n="Name">Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
+      <div class="field"><label for="productBarcode" data-i18n="Barcode">Barcode</label><div class="barcode-input">
+        <input id="productBarcode" name="barcode" value="${escapeHTML(p.barcode || "")}">
+        <button type="button" class="btn btn-secondary" id="scanProductBarcode" aria-label="Scan barcode with camera" data-i18n-aria-label="Scan barcode with camera" title="Scan barcode with camera" data-i18n-title="Scan barcode with camera">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h2v16H2zm3 0h1v16H5zm3 0h3v16H8zm4 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h2v16h-2z"/></svg>
+        </button>
+      </div></div>
+      <div class="field full" id="productBarcodeMatches" aria-live="polite"></div>
+      <div class="field full hidden" id="barcodeScanner">
+        <video id="barcodeVideo" playsinline muted aria-label="Camera barcode preview" data-i18n-aria-label="Camera barcode preview"></video>
+        <p id="barcodeStatus" class="muted" role="status" data-i18n-live></p>
+        <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner" data-i18n="Close scanner">Close scanner</button></div>
+      </div>
       <div class="field"><label for="productCategory" data-i18n="Category">Category</label><select id="productCategory" name="category" required>
         <option value="" ${p.category ? "disabled" : "selected"} data-i18n="Select category">Select category</option>
         ${product && p.category && !categories.includes(p.category) ? `<option value="${escapeHTML(p.category)}" selected>${escapeHTML(p.category)}</option>` : ""}
@@ -69,17 +80,6 @@ function editProduct(product) {
       <div class="field"><label for="productPriceB" data-i18n="Price B">Price B</label><input id="productPriceB" name="priceB" type="number" min="0" step=".01" value="${p.priceB ?? ""}"></div>
       <div class="field"><label for="productPriceC" data-i18n="Price C">Price C</label><input id="productPriceC" name="priceC" type="number" min="0" step=".01" value="${p.priceC ?? ""}"></div>
       <div class="field"><label for="productRetailPrice" data-i18n="Retail Price">Retail Price</label><input id="productRetailPrice" name="retailPrice" type="number" min="0" step=".01" value="${p.retailPrice ?? ""}"></div>
-      <div class="field"><label for="productBarcode" data-i18n="Barcode">Barcode</label><div class="barcode-input">
-        <input id="productBarcode" name="barcode" value="${escapeHTML(p.barcode || "")}">
-        <button type="button" class="btn btn-secondary" id="scanProductBarcode" aria-label="Scan barcode with camera" data-i18n-aria-label="Scan barcode with camera" title="Scan barcode with camera" data-i18n-title="Scan barcode with camera">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h2v16H2zm3 0h1v16H5zm3 0h3v16H8zm4 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h2v16h-2z"/></svg>
-        </button>
-      </div></div>
-      <div class="field full hidden" id="barcodeScanner">
-        <video id="barcodeVideo" playsinline muted aria-label="Camera barcode preview" data-i18n-aria-label="Camera barcode preview"></video>
-        <p id="barcodeStatus" class="muted" role="status" data-i18n-live></p>
-        <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner" data-i18n="Close scanner">Close scanner</button></div>
-      </div>
       <div class="field full"><label for="productDescription" data-i18n="Description">Description</label><textarea id="productDescription" name="description">${escapeHTML(p.description || "")}</textarea></div>
       <div class="field"><label for="productPackType" data-i18n="Pack type">Pack type</label><input id="productPackType" name="packType" value="${escapeHTML(p.packType || "")}"></div>
       <div class="field"><label for="productPackSize" data-i18n="Pack size (units)">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
@@ -92,6 +92,23 @@ function editProduct(product) {
     `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveProductBtn" data-i18n="Save">Save</button>`);
   const form = document.getElementById("productForm");
   const tiers = document.getElementById("productPriceTiers");
+  const barcode = document.getElementById("productBarcode");
+  const matches = document.getElementById("productBarcodeMatches");
+  barcode.addEventListener("input", () => {
+    const value = barcode.value.trim();
+    const found = value ? DB.products.filter((item) => item.id !== product?.id && item.barcode?.trim() === value) : [];
+    matches.innerHTML = found.map((item) => `<button type="button" class="btn btn-secondary btn-sm" data-barcode-product="${escapeHTML(item.id)}"><span data-i18n="Open existing product">Open existing product</span>: ${escapeHTML(item.name)}</button>`).join("");
+  });
+  barcode.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") event.preventDefault();
+  });
+  matches.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-barcode-product]");
+    if (!button) return;
+    const match = DB.products.find((item) => item.id === button.dataset.barcodeProduct);
+    if (!match) { toast("Product not found.", "error"); return; }
+    if (confirm(uiTranslate("Discard current product form and open the existing product?"))) editProduct(match);
+  });
   document.getElementById("addProductPriceTier").addEventListener("click", () => {
     tiers.insertAdjacentHTML("beforeend", productPriceTierRow());
     tiers.lastElementChild.querySelector(".tier-name").focus();
@@ -116,11 +133,10 @@ function editProduct(product) {
     data.priceTiers = Array.from(tiers.querySelectorAll(".product-price-tier"), (row) => ({
       name: row.querySelector(".tier-name").value.trim(), price: Number(row.querySelector(".tier-price").value)
     }));
-    data.sku = data.sku.trim();
     data.name = data.name.trim();
     data.category = data.category.trim();
-    if (!data.sku || !data.name || !data.category) {
-      toast("SKU, name, and category are required.", "error");
+    if (!data.name || !data.category) {
+      toast("Name and category are required.", "error");
       return;
     }
     if (!categories.includes(data.category) && (!product || data.category !== product.category)) {
@@ -130,10 +146,6 @@ function editProduct(product) {
     const tierNames = data.priceTiers.map((tier) => tier.name.toLowerCase());
     if (tierNames.some((name) => !name) || new Set(tierNames).size !== tierNames.length) {
       toast("Price tier names must be nonempty and unique.", "error");
-      return;
-    }
-    if (DB.products.some((item) => item.id !== product?.id && item.sku.toLowerCase() === data.sku.toLowerCase())) {
-      toast("That SKU is already in use.", "error");
       return;
     }
     const previous = DB;

@@ -114,7 +114,10 @@ additional named price tiers. These are stored in backups; invoices continue to 
 standard price, and pack details do not change stock or cost calculations. The camera
 scanner requires HTTPS (or localhost) and camera permission; barcodes can also be entered
 manually. On the Products page, search by name, SKU, category, or barcode; the scanner
-fills the search field and filters the list. Accounts can be filtered by customer name.
+fills the search field and filters the list. In the product form, entering or scanning
+an exact barcode shows matching existing products; opening a match requires confirmation
+before replacing the current form. Existing SKUs remain searchable and are retained in
+backups, but new products do not require one. Accounts can be filtered by customer name.
 Product categories can be Pieces, Carton, or Pack; existing categories remain unchanged
 unless edited. Products also store optional Price A, Price B, Price C, and Retail Price
 alongside cost and the standard invoice price. New products start with zero stock; use

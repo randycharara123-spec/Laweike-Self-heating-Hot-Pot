@@ -42,6 +42,17 @@ test("rejects duplicate product SKUs and invoice numbers in imported backups", (
   assert.throws(() => context.validateDB(another), /duplicate invoice number/);
 });
 
+test("products may omit SKUs while legacy SKUs remain unique", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  delete db.products[0].sku;
+  db.products[1].sku = "";
+  const restored = context.validateDB(JSON.parse(JSON.stringify(context.validateDB(db))));
+  assert.equal(restored.products[0].sku, "");
+  assert.equal(restored.products[1].sku, "");
+  assert.equal(restored.products[2].sku, db.products[2].sku);
+});
+
 test("product locations survive validation and legacy products remain unassigned", () => {
   const context = createContext();
   const db = context.sampleDB();

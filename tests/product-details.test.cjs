@@ -10,7 +10,7 @@ test("product details and multiple tiers save and edit without changing standard
   let message;
   const form = {
     data: {
-      sku: "T-1", name: "Test", category: "Pieces", cost: "1", price: "4", stock: "12", reorder: "1",
+      name: "Test", category: "Pieces", cost: "1", price: "4", stock: "12", reorder: "1",
       priceA: "3.25", priceB: "3.5", priceC: "0", retailPrice: "5.75",
       barcode: "001234", description: "Description", packType: "Box", packSize: "12", boxCost: "10.5"
     },
@@ -28,7 +28,8 @@ test("product details and multiple tiers save and edit without changing standard
   };
   const button = () => ({ addEventListener(type, handler) { this[type] = handler; } });
   const saveButton = button();
-  const elements = { productForm: form, productPriceTiers: tiers, addProductPriceTier: button(), saveProductBtn: saveButton };
+  const elements = { productForm: form, productPriceTiers: tiers, addProductPriceTier: button(), saveProductBtn: saveButton,
+    productBarcode: button(), productBarcodeMatches: button() };
   const context = vm.createContext({
     console,
     document: { addEventListener() {}, getElementById: (id) => elements[id] },
@@ -44,6 +45,9 @@ test("product details and multiple tiers save and edit without changing standard
   context.closeModal = () => {};
   context.toast = (text) => { message = text; };
   context.editProduct();
+  assert.doesNotMatch(body, /name="sku"/);
+  assert.ok(body.indexOf('name="name"') < body.indexOf('name="barcode"'));
+  assert.ok(body.indexOf('name="barcode"') < body.indexOf('name="category"'));
   assert.doesNotMatch(body, /name="stock"|Opening stock/);
   assert.match(body, /<select id="productCategory" name="category" required>/);
   for (const category of ["Pieces", "Carton", "Pack"]) assert.match(body, new RegExp(`value="${category}"`));
@@ -55,6 +59,7 @@ test("product details and multiple tiers save and edit without changing standard
   saveButton.click();
   const product = saved.products.at(-1);
   assert.equal(product.barcode, "001234");
+  assert.equal(product.sku, "");
   assert.equal(product.packSize, 12);
   assert.equal(product.boxCost, 10.5);
   assert.equal(product.price, 4);
@@ -78,9 +83,49 @@ test("product details and multiple tiers save and edit without changing standard
   const legacy = vm.runInContext("DB.products[0]", context);
   context.editProduct(legacy);
   assert.match(body, /value="Groceries" selected/);
-  form.data = { ...form.data, sku: legacy.sku, name: legacy.name, category: legacy.category, location: "",
+  form.data = { ...form.data, name: legacy.name, category: legacy.category, location: "",
     cost: String(legacy.cost), price: String(legacy.price), reorder: String(legacy.reorder) };
   saveButton.click();
   assert.equal(saved.products[0].category, "Groceries");
   assert.equal(saved.products[0].stock, legacy.stock);
+  assert.equal(saved.products[0].sku, legacy.sku);
+});
+
+test("barcode lookup offers exact matches without replacing the form until confirmed", () => {
+  const element = () => ({ addEventListener(type, handler) { this[type] = handler; } });
+  const barcode = element(), matches = element(), save = element(), tiers = element();
+  const elements = { productForm: {}, productPriceTiers: tiers, addProductPriceTier: element(), saveProductBtn: save,
+    productBarcode: barcode, productBarcodeMatches: matches };
+  let modalBody, confirmations = 0, allow = false;
+  const context = vm.createContext({
+    console, document: { addEventListener() {}, getElementById: (id) => elements[id] },
+    localStorage: { getItem() { return null; } }, setupProductBarcodeScanner() {},
+    uiTranslate: (text) => text, confirm: () => { confirmations++; return allow; }
+  });
+  for (const file of ["storage.js", "products.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", file), "utf8"), context);
+  }
+  context.openModal = (title, body) => { modalBody = body; };
+  vm.runInContext('DB.products[0].barcode = "001234"; DB.products[1].barcode = "001234"; DB.products[2].barcode = "1234"', context);
+  context.editProduct();
+  const original = modalBody;
+  barcode.value = "001234";
+  barcode.input();
+  assert.match(matches.innerHTML, /Rice 5kg/);
+  assert.match(matches.innerHTML, /Cooking Oil 2L/);
+  assert.doesNotMatch(matches.innerHTML, /Soft Drinks/);
+  const id = vm.runInContext("DB.products[0].id", context);
+  const target = { closest() { return { dataset: { barcodeProduct: id } }; } };
+  matches.click({ target });
+  assert.equal(confirmations, 1);
+  assert.equal(modalBody, original);
+  allow = true;
+  matches.click({ target });
+  assert.match(modalBody, /value="Rice 5kg"/);
+  let prevented = false;
+  barcode.keydown({ key: "Enter", preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  barcode.value = "missing";
+  barcode.input();
+  assert.equal(matches.innerHTML, "");
 });

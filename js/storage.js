@@ -94,7 +94,7 @@ function validateDB(value) {
         throw new Error(`Invalid product location in ${p.id || "backup"}.`);
       }
       return {
-        id: text(p, "id"), sku: text(p, "sku"), name: text(p, "name"), category: text(p, "category"),
+        id: text(p, "id"), sku: text(p, "sku", false), name: text(p, "name"), category: text(p, "category"),
         location, cost: number(p, "cost"), price: number(p, "price"),
         stock: number(p, "stock", { integer: true }), reorder: number(p, "reorder", { integer: true })
       };
@@ -271,7 +271,7 @@ function validateDB(value) {
   assertUnique(normalized.receipts, "id", "receipts ID");
   assertUnique(normalized.receipts, "number", "receipt number");
   assertUnique(normalized.transactions, "id", "transactions ID");
-  assertUnique(normalized.products, "sku", "product SKU");
+  assertUnique(normalized.products.filter((product) => product.sku.trim()), "sku", "product SKU");
   assertUnique(normalized.invoices, "number", "invoice number");
   assertUnique(normalized.quotations, "number", "quotation number");
   assertUnique(normalized.creditNotes, "number", "credit note number");
