@@ -127,6 +127,8 @@ button, input, select, textarea { font: inherit; }
 .compact-action { flex: 0 0 auto; white-space: nowrap; }
 .panel-body { padding: 16px; }
 .table-wrap { overflow-x: auto; }
+.customer-actions { display: flex; flex-flow: row nowrap; gap: 8px; width: max-content; margin-inline-start: auto; }
+.customer-actions .btn { flex: 0 0 auto; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 12px 10px; border-bottom: 1px solid var(--border); text-align: left; }
 th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
