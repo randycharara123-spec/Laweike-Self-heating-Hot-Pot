@@ -223,6 +223,9 @@ function editCreditNote() {
     const previous = JSON.parse(JSON.stringify(DB));
     try {
       DB.creditNotes.push(buildCreditNote(data, items, selectedInvoice?.id || ""));
+      const invoice = selectedInvoice && DB.invoices.find((entry) => entry.id === selectedInvoice.id);
+      if (invoice && DB.receipts.some((receipt) => receipt.kind === "invoicePayment" && receipt.invoiceId === invoice.id) &&
+          invoiceBalanceCents(invoice) === 0) invoice.status = "Paid";
       saveDB();
     } catch (error) {
       DB = previous;

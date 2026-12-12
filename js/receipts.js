@@ -1,4 +1,5 @@
 function formatReceipt(receipt) {
+  if (receipt.kind === "invoicePayment") return formatPaymentReceipt(receipt);
   const lines = [
     `Receipt: ${receipt.number}`,
     `Date: ${receipt.timestamp ? new Date(receipt.timestamp).toLocaleString() : formatDate(receipt.date)}`,

@@ -1,5 +1,5 @@
 const TAB_TITLES = {
-  dashboard:"Dashboard", products:"Products", warehouse:"Warehouse", invoices:"Invoices", receipt:"Cash Sales",
+  dashboard:"Dashboard", products:"Products", warehouse:"Warehouse", invoices:"Invoices", receipt:"Cash Sales", paymentreceipts:"Receipts",
   quotations:"Quotations", creditnotes:"Credit Notes", accounts:"Accounts", Expenses:"Expenses", profile:"Profile"
 };
 const PROFILE_KEY = "smart-stock-profile";
@@ -276,7 +276,7 @@ function navigate(tab) {
   document.getElementById("dashboardLanguage").hidden=selected!=="dashboard";
   const salesMenu = document.getElementById("salesMenu");
   const productsMenu = document.getElementById("productsMenu");
-  if(["invoices","receipt","creditnotes"].includes(selected)) {
+  if(["invoices","receipt","creditnotes","paymentreceipts"].includes(selected)) {
     salesMenu.open=true;
     productsMenu.open=false;
   }
@@ -289,7 +289,7 @@ function navigate(tab) {
   document.getElementById("topbarActions").innerHTML="";
   if(location.hash!==`#${selected}`) location.hash=selected;
   const content=document.getElementById("content");
-  const render={dashboard:renderDashboard,products:renderProducts,warehouse:renderWarehouse,invoices:renderInvoices,receipt:renderReceipts,quotations:renderQuotations,creditnotes:renderCreditNotes,accounts:renderAccounts,Expenses:renderUtilities,utilities:renderUtilities,profile:renderProfile};
+  const render={dashboard:renderDashboard,products:renderProducts,warehouse:renderWarehouse,invoices:renderInvoices,receipt:renderReceipts,paymentreceipts:renderPaymentReceipts,quotations:renderQuotations,creditnotes:renderCreditNotes,accounts:renderAccounts,Expenses:renderUtilities,utilities:renderUtilities,profile:renderProfile};
   render[selected](content);
 }
 document.querySelectorAll(".nav-item").forEach((item)=>{

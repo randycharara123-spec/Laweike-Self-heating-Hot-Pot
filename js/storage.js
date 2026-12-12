@@ -213,6 +213,23 @@ function validateDB(value) {
         const cents = items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.qty, 0);
         if (!Number.isSafeInteger(cents) || cents !== Math.round(amount * 100)) throw new Error("Receipt total does not match its items.");
         Object.assign(receipt, { kind: "sale", customerId: text(r, "customerId", r.paymentMethod !== "Cash"), timestamp, items });
+      } else if (r.kind === "invoicePayment") {
+        const invoiceTotal = number(r, "invoiceTotal");
+        const amountPayable = number(r, "amountPayable", { minimum: 0.01 });
+        const balanceDue = number(r, "balanceDue");
+        for (const value of [invoiceTotal, amountPayable, balanceDue]) {
+          if (!Number.isSafeInteger(Math.round(value * 100)) || Math.abs(value * 100 - Math.round(value * 100)) > 1e-7) {
+            throw new Error("Invalid invoice payment amount.");
+          }
+        }
+        if (Math.round(amountPayable * 100) > Math.round(invoiceTotal * 100) ||
+            Math.round(amountPayable * 100) - Math.round(amount * 100) !== Math.round(balanceDue * 100)) {
+          throw new Error("Invoice payment balance does not match.");
+        }
+        Object.assign(receipt, { kind: "invoicePayment", invoiceId: text(r, "invoiceId"),
+          invoiceNumber: text(r, "invoiceNumber"), invoiceDate: text(r, "invoiceDate"), invoiceTotal,
+          amountPayable, balanceDue, bankName: text(r, "bankName", false),
+          bankAccount: text(r, "bankAccount", false), bankReference: text(r, "bankReference", false) });
       } else if (r.kind !== undefined) {
         throw new Error("Invalid receipt kind.");
       }
@@ -434,6 +451,30 @@ function validateDB(value) {
       customer.id === receipt.customerId && customer.name.trim().toLowerCase() === receipt.customer.trim().toLowerCase()))) {
     throw new Error("Receipt references a customer that does not match its account.");
   }
+  const invoicePayments = new Map();
+  for (const receipt of normalized.receipts.filter((entry) => entry.kind === "invoicePayment")) {
+    const invoice = normalized.invoices.find((entry) => entry.id === receipt.invoiceId);
+    if (!invoice || invoice.status === "Draft" || invoice.number !== receipt.invoiceNumber ||
+        invoice.date !== receipt.invoiceDate || invoice.total !== receipt.invoiceTotal ||
+        invoice.customer.trim().toLowerCase() !== receipt.customer.trim().toLowerCase() ||
+        receipt.date < invoice.date || !normalized.customers.some((customer) =>
+          customer.name.trim().toLowerCase() === receipt.customer.trim().toLowerCase())) {
+      throw new Error("Invoice payment does not match an issued invoice and customer.");
+    }
+    const cents = (invoicePayments.get(invoice.id) || 0) + Math.round(receipt.amount * 100);
+    if (!Number.isSafeInteger(cents) || cents > Math.round(invoice.total * 100)) {
+      throw new Error("Invoice payments exceed the invoice total.");
+    }
+    invoicePayments.set(invoice.id, cents);
+  }
+  for (const [invoiceId, cents] of invoicePayments) {
+    const invoice = normalized.invoices.find((entry) => entry.id === invoiceId);
+    const credits = normalized.creditNotes.filter((note) => note.invoiceId === invoiceId)
+      .reduce((sum, note) => sum + Math.round(note.amount * 100), 0);
+    if (invoice.status === "Paid" && cents + credits < Math.round(invoice.total * 100)) {
+      throw new Error("Paid invoice has an outstanding balance.");
+    }
+  }
   return normalized;
 }
 function saveDB() {
@@ -517,6 +558,14 @@ function formatDate(value) {
   if (!value) return "";
   return new Date(`${value}T00:00:00`).toLocaleDateString();
 }
+function invoiceBalanceCents(invoice, db = DB) {
+  if (invoice.status === "Paid" && !db.receipts.some((receipt) => receipt.kind === "invoicePayment" && receipt.invoiceId === invoice.id)) return 0;
+  const payments = db.receipts.filter((receipt) => receipt.kind === "invoicePayment" && receipt.invoiceId === invoice.id)
+    .reduce((sum, receipt) => sum + Math.round(receipt.amount * 100), 0);
+  const credits = db.creditNotes.filter((note) => note.invoiceId === invoice.id)
+    .reduce((sum, note) => sum + Math.round(note.amount * 100), 0);
+  return Math.max(0, Math.round(invoice.total * 100) - payments - credits);
+}
 function getCustomerLedger(name) {
   const customerName = String(name).trim().toLowerCase();
   const matches = (record) => Boolean(customerName) && record.customer.trim().toLowerCase() === customerName;
@@ -527,11 +576,13 @@ function getCustomerLedger(name) {
   const credits = DB.creditNotes.filter(matches);
   const sum = (rows, field = "amount") => rows.reduce((total, row) => total + row[field], 0);
   const debit = sum(issued, "total") + sum(sales);
-  const amountPaid = sum(payments) + sum(sales.filter((row) => row.paymentMethod === "Cash")) + sum(issued.filter((invoice) => invoice.status === "Paid"), "total");
+  const implicitlyPaid = issued.filter((invoice) => invoice.status === "Paid" &&
+    !DB.receipts.some((row) => row.kind === "invoicePayment" && row.invoiceId === invoice.id));
+  const amountPaid = sum(payments) + sum(sales.filter((row) => row.paymentMethod === "Cash")) + sum(implicitlyPaid, "total");
   const credit = amountPaid + sum(credits);
   const entries = [
     ...issued.map((row) => ({ date: row.date, type: "Invoice", number: row.number, debit: row.total, credit: 0 })),
-    ...issued.filter((row) => row.status === "Paid").map((row) => ({ date: row.date, type: "Paid invoice", number: row.number, debit: 0, credit: row.total })),
+    ...implicitlyPaid.map((row) => ({ date: row.date, type: "Paid invoice", number: row.number, debit: 0, credit: row.total })),
     ...sales.map((row) => ({ date: row.date, type: "Receipt", number: row.number, debit: row.amount, credit: 0 })),
     ...sales.filter((row) => row.paymentMethod === "Cash").map((row) => ({ date: row.date, type: "Receipt", number: row.number, debit: 0, credit: row.amount })),
     ...payments.map((row) => ({ date: row.date, type: "Receipt", number: row.number, debit: 0, credit: row.amount })),
@@ -573,7 +624,7 @@ function getFinancialSummary(matchesDate = () => true) {
     costOfGoods,
     expenses,
     profit: paidSales - creditNotes - costOfGoods - expenses,
-    outstanding: DB.invoices.filter((invoice) => invoice.status === "Sent" && matchesDate(invoice.date)).reduce((sum, invoice) => sum + invoice.total, 0) + DB.receipts.filter((receipt) => receipt.kind === "sale" && receipt.paymentMethod === "Credit" && matchesDate(receipt.date)).reduce((sum, receipt) => sum + receipt.amount, 0),
+    outstanding: DB.invoices.filter((invoice) => invoice.status === "Sent" && matchesDate(invoice.date)).reduce((sum, invoice) => sum + invoiceBalanceCents(invoice) / 100, 0) + DB.receipts.filter((receipt) => receipt.kind === "sale" && receipt.paymentMethod === "Credit" && matchesDate(receipt.date)).reduce((sum, receipt) => sum + receipt.amount, 0),
     drafts: DB.invoices.filter((invoice) => invoice.status === "Draft" && matchesDate(invoice.date)).reduce((sum, invoice) => sum + invoice.total, 0)
   };
 }
