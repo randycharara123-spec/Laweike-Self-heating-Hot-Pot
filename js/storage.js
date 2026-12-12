@@ -96,7 +96,8 @@ function validateDB(value) {
       return {
         id: text(p, "id"), sku: text(p, "sku", false), name: text(p, "name"), category: text(p, "category", false),
         location, cost: number(p, "cost"), price: number(p, "price"),
-        stock: number(p, "stock", { integer: true }), reorder: number(p, "reorder", { integer: true })
+        stock: number(p, "stock", { integer: true }), reorder: p.reorder == null ? null : number(p, "reorder", { integer: true }),
+        customerId: text(p, "customerId", false)
       };
     }),
     stockMoves: records("stockMoves", (m) => ({
@@ -276,6 +277,9 @@ function validateDB(value) {
   assertUnique(normalized.quotations, "number", "quotation number");
   assertUnique(normalized.creditNotes, "number", "credit note number");
   assertUnique(normalized.customers, "name", "customer name");
+  if (normalized.products.some((product) => product.customerId && !normalized.customers.some((customer) => customer.id === product.customerId))) {
+    throw new Error("Product references a customer that does not exist.");
+  }
   return normalized;
 }
 function saveDB() {

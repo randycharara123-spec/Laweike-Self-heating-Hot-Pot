@@ -100,7 +100,8 @@ function renderAccounts(container) {
       const customer=DB.customers.find((item)=>item.id===button.dataset.deleteCustomer);
       if(!customer){toast("Customer not found.","error");return;}
       const name=customer.name.trim().toLowerCase();
-      if(["invoices","quotations","creditNotes","receipts"].some((collection)=>
+      if(DB.products.some((product)=>product.customerId===customer.id) ||
+        ["invoices","quotations","creditNotes","receipts"].some((collection)=>
         DB[collection].some((record)=>record.customer.trim().toLowerCase()===name))){
         toast("Cannot delete a customer with linked records.","error");return;
       }

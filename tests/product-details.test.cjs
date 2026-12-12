@@ -9,7 +9,7 @@ test("product prices and pack details save while legacy fields remain intact", (
   let body;
   const form = {
     data: {
-      name: "Test", cost: "1", reorder: "1",
+      name: "Test", cost: "1", reorder: "", customerId: "",
       priceA: "3.25", priceB: "3.5", priceC: "0", retailPrice: "5.75",
       barcode: "001234", packType: "Box", packSize: "12", boxCost: "10.5"
     },
@@ -18,8 +18,9 @@ test("product prices and pack details save while legacy fields remain intact", (
   const button = (value = "") => ({ value, addEventListener(type, handler) { this[type] = handler; } });
   const saveButton = button();
   const elements = { productForm: form, saveProductBtn: saveButton, productBarcode: button(), productBarcodeMatches: button(),
-    productRetailPrice: button("5.75"), productPackType: button("Box"), productPackSize: button("12"),
-    productPiecePrice: {}, productCartonPrice: {} };
+    productRetailPrice: button("5.75"), productCost: button("1"), productBoxCost: button("10.50"),
+    productPackType: button("Box"), productPackSize: button("12"),
+    productPiecePrice: {}, productCartonPrice: {}, productPieceMargin: {}, productCartonMargin: {} };
   const context = vm.createContext({
     console,
     document: { addEventListener() {}, getElementById: (id) => elements[id] },
@@ -34,7 +35,11 @@ test("product prices and pack details save while legacy fields remain intact", (
   context.openModal = (title, html) => { body = html; };
   context.closeModal = () => {};
   context.toast = () => {};
+  form.data.customerId = vm.runInContext("DB.customers[0].id", context);
   context.editProduct();
+  assert.match(body, /name="customerId"/);
+  assert.match(body, /Green Market/);
+  assert.match(body, /name="reorder"[^>]*value=""/);
   assert.doesNotMatch(body, /name="sku"/);
   assert.ok(body.indexOf('name="name"') < body.indexOf('name="barcode"'));
   assert.ok(body.indexOf('name="barcode"') < body.indexOf('name="cost"'));
@@ -43,6 +48,15 @@ test("product prices and pack details save while legacy fields remain intact", (
   assert.doesNotMatch(body, /name="stock"|Opening stock/);
   assert.equal(elements.productPiecePrice.textContent, "$5.75");
   assert.equal(elements.productCartonPrice.textContent, "$69.00");
+  assert.equal(elements.productPieceMargin.textContent, "82.61%");
+  assert.equal(elements.productCartonMargin.textContent, "84.78%");
+  elements.productBoxCost.value = "100";
+  elements.productBoxCost.input();
+  assert.equal(elements.productCartonMargin.textContent, "-44.93%");
+  elements.productBoxCost.value = "";
+  elements.productBoxCost.input();
+  assert.equal(elements.productCartonMargin.textContent, "—");
+  elements.productBoxCost.value = "10.50";
   elements.productPackSize.value = "24";
   elements.productPackSize.input();
   assert.equal(elements.productCartonPrice.textContent, "$138.00");
@@ -57,6 +71,8 @@ test("product prices and pack details save while legacy fields remain intact", (
   elements.productRetailPrice.value = "0";
   elements.productRetailPrice.input();
   assert.equal(elements.productCartonPrice.textContent, "$0.00");
+  assert.equal(elements.productPieceMargin.textContent, "—");
+  assert.equal(elements.productCartonMargin.textContent, "—");
   elements.productPackType.value = "";
   elements.productPackType.input();
   assert.equal(elements.productCartonPrice.textContent, "—");
@@ -69,10 +85,13 @@ test("product prices and pack details save while legacy fields remain intact", (
   assert.equal(product.price, 5.75);
   assert.equal(product.cost, 1);
   assert.equal(product.stock, 0);
+  assert.equal(product.reorder, null);
+  assert.equal(product.customerId, form.data.customerId);
   assert.equal(product.category, "");
   assert.deepEqual([product.priceA, product.priceB, product.priceC, product.retailPrice], [3.25, 3.5, 0, 5.75]);
   assert.deepEqual(product.priceTiers, []);
   context.editProduct(vm.runInContext("DB.products.at(-1)", context));
+  assert.match(body, new RegExp(`value="${product.customerId}" selected`));
   assert.match(body, /value="001234"/);
   assert.match(body, /name="retailPrice"[^>]*value="5.75"/);
   vm.runInContext("DB.products.at(-1).stock = 19", context);
@@ -103,14 +122,17 @@ test("barcode lookup offers exact matches without replacing the form until confi
   const element = () => ({ addEventListener(type, handler) { this[type] = handler; } });
   const barcode = element(), matches = element(), save = element();
   const elements = { productForm: {}, saveProductBtn: save, productBarcode: barcode, productBarcodeMatches: matches,
-    productRetailPrice: { ...element(), value: "" }, productPackType: { ...element(), value: "" },
-    productPackSize: { ...element(), value: "" }, productPiecePrice: {}, productCartonPrice: {} };
+    productRetailPrice: { ...element(), value: "" }, productCost: { ...element(), value: "" },
+    productBoxCost: { ...element(), value: "" }, productPackType: { ...element(), value: "" },
+    productPackSize: { ...element(), value: "" }, productPiecePrice: {}, productCartonPrice: {},
+    productPieceMargin: {}, productCartonMargin: {} };
   let modalBody, confirmations = 0, allow = false;
   const context = vm.createContext({
     console, document: { addEventListener() {}, getElementById: (id) => elements[id] },
     localStorage: { getItem() { return null; } }, setupProductBarcodeScanner() {},
     uiTranslate: (text) => text, confirm: () => { confirmations++; return allow; }
   });
+
   for (const file of ["storage.js", "products.js"]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", file), "utf8"), context);
   }
@@ -137,4 +159,26 @@ test("barcode lookup offers exact matches without replacing the form until confi
   barcode.value = "missing";
   barcode.input();
   assert.equal(matches.innerHTML, "");
+});
+
+test("warehouse excludes products without a reorder level and labels quantities as pieces", () => {
+  const action = { addEventListener() {} };
+  const context = vm.createContext({
+    console, document: { addEventListener() {}, getElementById() { return action; } },
+    localStorage: { getItem() { return null; } }
+  });
+  for (const file of ["storage.js", "warehouse.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", file), "utf8"), context);
+  }
+  vm.runInContext("DB.products[0].stock=0; DB.products[0].reorder=null; DB.products[1].stock=0; DB.products[1].reorder=0; DB.products[2].stock=4; DB.products[2].reorder=1", context);
+  const container = {};
+  context.renderWarehouse(container);
+  assert.match(container.innerHTML, /data-i18n="Low stock">Low stock<\/div><div class="card-value negative">1<\/div>/);
+  assert.match(container.innerHTML, /data-i18n="Reorder level not set"/);
+  assert.match(container.innerHTML, /data-i18n="Reorder">Reorder/);
+  assert.match(container.innerHTML, /data-i18n="In stock">In stock/);
+  let modal;
+  context.openModal = (title, body) => { modal = body; };
+  context.showStockMove();
+  assert.match(modal, /Quantity \(pieces\)/);
 });

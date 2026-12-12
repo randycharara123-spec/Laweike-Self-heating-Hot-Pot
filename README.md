@@ -114,7 +114,12 @@ the price per piece and becomes the default price for future invoice lines after
 is saved. For older products without a retail price, the form initially uses their existing
 standard price. Entering a pack type and the number of pieces per carton displays the
 carton price as retail price multiplied by pack size; this display does not change stock,
-cost, or invoice quantities. Existing categories, descriptions, and additional price tiers
+cost, or invoice quantities. Piece margin uses cost per piece and retail price per piece;
+carton margin uses cost per carton (box cost) and the calculated carton price. Margin is
+(selling price minus cost) divided by selling price, and is unavailable for zero selling
+price. Stock movements are recorded in pieces, not cartons. Products may optionally be
+linked to a customer; linked customers cannot be deleted until unlinked. Leaving reorder
+level blank disables reorder alerts for that product. Existing categories, descriptions, and additional price tiers
 remain in backups even though they are no longer editable in the product form. The camera
 scanner requires HTTPS (or localhost) and camera permission; barcodes can also be entered
 manually. On the Products page, search by name, SKU, category, or barcode; the scanner

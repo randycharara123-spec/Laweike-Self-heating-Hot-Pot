@@ -47,7 +47,7 @@ document.addEventListener("click", (event) => {
   }
 });
 function editProduct(product) {
-  const p = product || { name: "", cost: 0, price: 0, stock: 0, reorder: 5 };
+  const p = product || { name: "", cost: 0, price: 0, stock: 0, reorder: null };
   openModal(product ? "Edit product" : "Add product", `
     <form id="productForm" class="form-grid">
       <div class="field"><label data-i18n="Name">Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
@@ -63,42 +63,61 @@ function editProduct(product) {
         <p id="barcodeStatus" class="muted" role="status" data-i18n-live></p>
         <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner" data-i18n="Close scanner">Close scanner</button></div>
       </div>
+      <div class="field"><label for="productCustomer" data-i18n="Customer">Customer</label><select id="productCustomer" name="customerId">
+        <option value="" data-i18n="No customer selected">No customer selected</option>
+        ${DB.customers.map((customer) => `<option value="${escapeHTML(customer.id)}" ${p.customerId === customer.id ? "selected" : ""}>${escapeHTML(customer.name)}</option>`).join("")}
+      </select></div>
       <div class="field"><label for="productLocation" data-i18n="Location">Location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
         <option value="" ${p.location ? "disabled" : "selected"} data-i18n="${product && !p.location ? "Unassigned" : "Select location"}">${product && !p.location ? "Unassigned" : "Select location"}</option>
         ${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" ${p.location === location ? "selected" : ""} data-i18n="${location}">${location}</option>`).join("")}
       </select></div>
-      <div class="field"><label data-i18n="Reorder level">Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
-      <div class="field"><label for="productCost" data-i18n="Cost price">Cost price</label><input id="productCost" name="cost" type="number" min="0" step=".01" value="${p.cost}" required></div>
-      <div class="field"><label for="productRetailPrice" data-i18n="Retail Price">Retail Price</label><input id="productRetailPrice" name="retailPrice" type="number" min="0" step=".01" value="${p.retailPrice ?? p.price}" required></div>
+      <div class="field"><label for="productCost" data-i18n="Cost per piece">Cost per piece</label><input id="productCost" name="cost" type="number" min="0" step=".01" value="${p.cost}" required></div>
+      <div class="field"><label for="productRetailPrice" data-i18n="Retail price per piece">Retail price per piece</label><input id="productRetailPrice" name="retailPrice" type="number" min="0" step=".01" value="${p.retailPrice ?? p.price}" required></div>
+      <div class="field"><label data-i18n="Reorder level">Reorder level</label><input name="reorder" type="number" min="0" step="1" value="${p.reorder ?? ""}"></div>
       <div class="field"><label for="productPriceA" data-i18n="Price A">Price A</label><input id="productPriceA" name="priceA" type="number" min="0" step=".01" value="${p.priceA ?? ""}"></div>
       <div class="field"><label for="productPriceB" data-i18n="Price B">Price B</label><input id="productPriceB" name="priceB" type="number" min="0" step=".01" value="${p.priceB ?? ""}"></div>
       <div class="field"><label for="productPriceC" data-i18n="Price C">Price C</label><input id="productPriceC" name="priceC" type="number" min="0" step=".01" value="${p.priceC ?? ""}"></div>
       <div class="field"><label for="productPackType" data-i18n="Pack type">Pack type</label><input id="productPackType" name="packType" value="${escapeHTML(p.packType || "")}"></div>
       <div class="field"><label for="productPackSize" data-i18n="Pack size (units)">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
-      <div class="field"><label for="productBoxCost" data-i18n="Box cost">Box cost</label><input id="productBoxCost" name="boxCost" type="number" min="0" step=".01" value="${p.boxCost ?? ""}"></div>
+      <div class="field"><label for="productBoxCost" data-i18n="Cost per carton">Cost per carton</label><input id="productBoxCost" name="boxCost" type="number" min="0" step=".01" value="${p.boxCost ?? ""}"></div>
       <div class="field"><label for="productPiecePrice" data-i18n="Price per piece">Price per piece</label><output id="productPiecePrice" aria-live="polite"></output></div>
       <div class="field"><label for="productCartonPrice" data-i18n="Price per carton">Price per carton</label><output id="productCartonPrice" aria-live="polite"></output></div>
+      <div class="field"><label for="productPieceMargin" data-i18n="Piece profit margin">Piece profit margin</label><output id="productPieceMargin" aria-live="polite"></output></div>
+      <div class="field"><label for="productCartonMargin" data-i18n="Carton profit margin">Carton profit margin</label><output id="productCartonMargin" aria-live="polite"></output></div>
       <p class="muted field full" data-i18n="Carton price is the retail price per piece multiplied by the number of pieces in the carton.">Carton price is the retail price per piece multiplied by the number of pieces in the carton.</p>
+      <p class="muted field full" data-i18n="Profit margin is (selling price minus cost) divided by selling price. Stock quantities are recorded in pieces.">Profit margin is (selling price minus cost) divided by selling price. Stock quantities are recorded in pieces.</p>
     </form>`,
     `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveProductBtn" data-i18n="Save">Save</button>`);
   const form = document.getElementById("productForm");
   const barcode = document.getElementById("productBarcode");
   const matches = document.getElementById("productBarcodeMatches");
   const retailPrice = document.getElementById("productRetailPrice");
+  const pieceCost = document.getElementById("productCost");
+  const cartonCost = document.getElementById("productBoxCost");
   const packType = document.getElementById("productPackType");
   const packSize = document.getElementById("productPackSize");
   const piecePrice = document.getElementById("productPiecePrice");
   const cartonPrice = document.getElementById("productCartonPrice");
+  const pieceMargin = document.getElementById("productPieceMargin");
+  const cartonMargin = document.getElementById("productCartonMargin");
   const updateUnitPrices = () => {
     const price = Number(retailPrice.value);
     const size = Number(packSize.value);
     const validPrice = retailPrice.value.trim() !== "" && Number.isFinite(price) && price >= 0;
     const validPack = packType.value.trim() && Number.isSafeInteger(size) && size > 0;
     const total = price * size;
+    const margin = (sale, input) => {
+      const cost = Number(input.value);
+      if (!(sale > 0) || input.value.trim() === "" || !Number.isFinite(cost) || cost < 0) return "—";
+      const result = (sale - cost) / sale * 100;
+      return Number.isFinite(result) ? `${result.toFixed(2)}%` : "—";
+    };
     piecePrice.textContent = validPrice ? money(price) : "—";
     cartonPrice.textContent = validPrice && validPack && Number.isFinite(total) ? money(total) : "—";
+    pieceMargin.textContent = validPrice ? margin(price, pieceCost) : "—";
+    cartonMargin.textContent = validPrice && validPack && Number.isFinite(total) ? margin(total, cartonCost) : "—";
   };
-  [retailPrice, packType, packSize].forEach((input) => input.addEventListener("input", updateUnitPrices));
+  [retailPrice, pieceCost, cartonCost, packType, packSize].forEach((input) => input.addEventListener("input", updateUnitPrices));
   updateUnitPrices();
   barcode.addEventListener("input", () => {
     const value = barcode.value.trim();
@@ -120,7 +139,7 @@ function editProduct(product) {
     if (!form.reportValidity()) return;
     const data = Object.fromEntries(new FormData(form));
     data.cost = Number(data.cost); data.retailPrice = Number(data.retailPrice);
-    data.price = data.retailPrice; data.reorder = Number(data.reorder);
+    data.price = data.retailPrice; data.reorder = data.reorder === "" ? null : Number(data.reorder);
     if (product) delete data.stock;
     else data.stock = 0;
     for (const field of ["priceA", "priceB", "priceC"]) {
@@ -133,6 +152,9 @@ function editProduct(product) {
     if (!data.name) {
       toast("Product name is required.", "error");
       return;
+    }
+    if (data.customerId && !DB.customers.some((customer) => customer.id === data.customerId)) {
+      toast("Customer not found.", "error"); return;
     }
     const previous = DB;
     DB = { ...DB, products: product
