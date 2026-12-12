@@ -1,7 +1,6 @@
 function renderUtilities(container) {
   document.getElementById("topbarActions").innerHTML=`
     <input id="importDBFile" type="file" accept=".json,application/json" class="hidden">
-    <button class="btn" id="addExpenseBtn" data-i18n="Add expense">Add expense</button>
     <button class="btn btn-secondary" id="importDBBtn" data-i18n="Import backup">Import backup</button>
     <button class="btn btn-secondary" id="exportDBBtn" data-i18n="Export backup">Export backup</button>`;
   document.getElementById("exportDBBtn").addEventListener("click", exportDB);
@@ -9,11 +8,11 @@ function renderUtilities(container) {
   document.getElementById("importDBFile").addEventListener("change", (event) => {
     if (event.target.files[0]) importDB(event.target.files[0]);
   });
-  const addExpense = () => {
+  const addExpense = (values = {}) => {
     openModal("Add expense",`<form id="expenseForm" class="form-grid">
-      <div class="field"><label data-i18n="Description">Description</label><input name="description" required></div><div class="field"><label data-i18n="Date">Date</label><input name="date" type="date" value="${now()}" required></div>
-      <div class="field"><label data-i18n="Category">Category</label><select name="category"><option value="Operations" data-i18n="Operations">Operations</option><option value="Utilities" data-i18n="Utilities">Utilities</option><option value="Payroll" data-i18n="Payroll">Payroll</option><option value="Marketing" data-i18n="Marketing">Marketing</option><option value="Other" data-i18n="Other">Other</option></select></div>
-      <div class="field"><label data-i18n="Amount">Amount</label><input name="amount" type="number" min=".01" step=".01" required></div>
+      <div class="field"><label data-i18n="Description">Description</label><input name="description" value="${escapeHTML(values.description || "")}" required></div><div class="field"><label data-i18n="Date">Date</label><input name="date" type="date" value="${escapeHTML(values.date || now())}" required></div>
+      <div class="field"><label data-i18n="Category">Category</label><select name="category">${["Operations", "Utilities", "Payroll", "Marketing", "Other"].map((category) => `<option value="${category}" data-i18n="${category}" ${values.category === category ? "selected" : ""}>${category}</option>`).join("")}</select></div>
+      <div class="field"><label data-i18n="Amount">Amount</label><input name="amount" type="number" min=".01" step=".01" value="${values.amount == null ? "" : escapeHTML(values.amount)}" required></div>
     </form>`,`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveExpenseBtn" data-i18n="Save">Save</button>`);
     document.getElementById("saveExpenseBtn").addEventListener("click",()=>{
       const form=document.getElementById("expenseForm");if(!form.reportValidity())return;
@@ -22,7 +21,6 @@ function renderUtilities(container) {
       DB.expenses.push({id:uid("EX"),...data});saveDB();closeModal();navigate("utilities");toast("Expense saved","success");
     });
   };
-  document.getElementById("addExpenseBtn").addEventListener("click", addExpense);
   const addPurchase = () => {
     if (!DB.products.length) {
       toast("Add a product before recording a purchase.", "error");
@@ -68,14 +66,157 @@ function renderUtilities(container) {
       saveDB(); closeModal(); navigate("utilities"); toast("Purchase recorded", "success");
     });
   };
+  const scanInvoice = () => {
+    openModal("Scan invoice", `<div class="form-grid">
+      <div class="field full"><label for="invoiceImage" data-i18n="Invoice image">Invoice image</label><input id="invoiceImage" type="file" accept="image/*" capture="environment"></div>
+      <p class="muted field full" data-i18n="Invoice OCR runs in your browser. The image stays on this device; the OCR engine and English model are downloaded on first use.">Invoice OCR runs in your browser. The image stays on this device; the OCR engine and English model are downloaded on first use.</p>
+      <p id="invoiceScanStatus" class="muted field full" role="status" aria-live="polite" data-i18n-live></p>
+    </div>`, `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button>`);
+    const fileInput = document.getElementById("invoiceImage");
+    const status = document.getElementById("invoiceScanStatus");
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        status.textContent = uiTranslate("Choose an invoice image.");
+        return;
+      }
+      fileInput.disabled = true;
+      status.textContent = uiTranslate("Loading invoice OCR...");
+      let worker;
+      try {
+        const engine = await loadInvoiceOCR();
+        worker = await engine.createWorker("eng", 1, {
+          logger: (progress) => {
+            const currentStatus = document.getElementById("invoiceScanStatus");
+            if (currentStatus && progress.status) {
+              const percent = Number.isFinite(progress.progress) ? ` ${Math.round(progress.progress * 100)}%` : "";
+              currentStatus.textContent = `${progress.status}${percent}`;
+            }
+          }
+        });
+        const result = await worker.recognize(file);
+        const values = parseInvoiceOCR(result.data.text);
+        closeModal();
+        addExpense(values);
+        toast("Review the extracted invoice details before saving.", "success");
+      } catch (error) {
+        console.error("Could not scan invoice.", error);
+        status.textContent = uiTranslate("Could not scan invoice: {{error}}", { error: error.message });
+        fileInput.disabled = false;
+      } finally {
+        if (worker) await worker.terminate();
+      }
+    });
+  };
   const total=DB.expenses.reduce((sum,e)=>sum+e.amount,0);
-  const purchases = (DB.transactions || []).filter((transaction) => transaction.type === "Purchase" && transaction.productId);
-  container.innerHTML=`<div class="panel"><div class="panel-header section-header expense-header"><h2 data-i18n="Expense records">Expense records</h2><button class="btn compact-action" id="addPurchaseBtn" title="Record purchase" data-i18n-title="Record purchase"><span aria-hidden="true">+</span><span class="compact-action-label" data-i18n="Purchase">Purchase</span></button></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Date">Date</th><th data-i18n="Description">Description</th><th data-i18n="Category">Category</th><th class="text-right" data-i18n="Amount">Amount</th></tr></thead><tbody>
-  ${DB.expenses.slice().reverse().map((e)=>`<tr><td>${formatDate(e.date)}</td><td>${escapeHTML(e.description)}</td><td ${["Operations", "Utilities", "Payroll", "Marketing", "Other"].includes(e.category) ? `data-i18n="${escapeHTML(e.category)}"` : ""}>${escapeHTML(e.category)}</td><td class="text-right">${money(e.amount)}</td></tr>`).join("")||`<tr><td colspan="4" class="empty" data-i18n="No expenses yet">No expenses yet</td></tr>`}</tbody></table></div></div></div>
-  <div class="panel"><div class="panel-header"><h2 data-i18n="Purchase records">Purchase records</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Date">Date</th><th data-i18n="Product">Product</th><th class="text-right" data-i18n="Quantity (pieces)">Quantity (pieces)</th><th class="text-right" data-i18n="Amount">Amount</th></tr></thead><tbody>
-  ${purchases.slice().reverse().map((purchase)=>`<tr><td>${formatDate(purchase.date)}</td><td>${escapeHTML(purchase.note)}</td><td class="text-right">${purchase.quantity}</td><td class="text-right">${money(purchase.amount)}</td></tr>`).join("")||`<tr><td colspan="4" class="empty" data-i18n="No purchases yet">No purchases yet</td></tr>`}</tbody></table></div></div></div>
+  const records = [
+    ...DB.expenses.map((expense) => ({ ...expense, recordType: "Expense" })),
+    ...(DB.transactions || [])
+      .filter((transaction) => ["Purchase", "Purchase Credit", "Return Purchase"].includes(transaction.type))
+      .map((transaction) => ({
+        date: transaction.date,
+        description: transaction.productId
+          ? DB.products.find((product) => product.id === transaction.productId)?.name || transaction.note
+          : transaction.note || transaction.type,
+        category: transaction.type,
+        amount: transaction.amount,
+        quantity: transaction.quantity,
+        recordType: transaction.type
+      }))
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  container.innerHTML=`<div class="panel"><div class="panel-header section-header expense-header"><h2 data-i18n="Expense records">Expense records</h2><div class="expense-header-actions">
+    <button class="btn compact-action" id="addExpenseBtn" title="Add expense" data-i18n-title="Add expense"><span aria-hidden="true">+</span><span class="compact-action-label" data-i18n="Add expense">Add expense</span></button>
+    <button class="btn compact-action" id="addPurchaseBtn" title="Record purchase" data-i18n-title="Record purchase"><span aria-hidden="true">+</span><span class="compact-action-label" data-i18n="Purchase">Purchase</span></button>
+    <button class="btn btn-secondary compact-action" id="scanInvoiceBtn" title="Scan invoice" data-i18n-title="Scan invoice"><span aria-hidden="true">OCR</span><span class="compact-action-label" data-i18n="Scan invoice">Scan invoice</span></button>
+  </div></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Date">Date</th><th data-i18n="Description">Description</th><th data-i18n="Category">Category</th><th class="text-right" data-i18n="Amount">Amount</th></tr></thead><tbody>
+  ${records.map((record)=>`<tr><td>${formatDate(record.date)}</td><td>${escapeHTML(record.description)}${record.quantity ? ` <span class="muted">(${record.quantity} pcs)</span>` : ""}</td><td>${record.recordType === "Expense" ? escapeHTML(record.category) : `<span class="badge ${record.recordType === "Purchase" ? "badge-green" : record.recordType === "Purchase Credit" ? "badge-yellow" : "badge-blue"}">${escapeHTML(record.recordType)}</span>`}</td><td class="text-right">${money(record.amount)}</td></tr>`).join("")||`<tr><td colspan="4" class="empty" data-i18n="No expenses yet">No expenses yet</td></tr>`}</tbody></table></div></div></div>
   <div class="card"><div class="card-label" data-i18n="Total expenses">Total expenses</div><div class="card-value negative">${money(total)}</div></div>`;
+  document.getElementById("addExpenseBtn").addEventListener("click", () => addExpense());
   document.getElementById("addPurchaseBtn").addEventListener("click", addPurchase);
+  document.getElementById("scanInvoiceBtn").addEventListener("click", scanInvoice);
+}
+
+let invoiceOCRPromise;
+function loadInvoiceOCR() {
+  if (typeof Tesseract !== "undefined") return Promise.resolve(Tesseract);
+  if (!invoiceOCRPromise) {
+    invoiceOCRPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      script.onload = () => typeof Tesseract === "undefined"
+        ? reject(new Error("OCR engine did not initialize."))
+        : resolve(Tesseract);
+      script.onerror = () => {
+        invoiceOCRPromise = null;
+        reject(new Error("Could not load the OCR engine. Check your internet connection and try again."));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return invoiceOCRPromise;
+}
+
+function parseInvoiceOCR(text) {
+  const lines = String(text).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const normalized = lines.join("\n");
+  const date = parseInvoiceDate(normalized) || now();
+  const descriptionLine = lines.find((line) => /^description\s*[:#-]\s*\S/i.test(line)) ||
+    lines.find((line) => /^(?:vendor|supplier|merchant)\s*[:#-]\s*\S/i.test(line));
+  const description = (descriptionLine
+    ? descriptionLine.replace(/^(?:description|vendor|supplier|merchant)\s*[:#-]\s*/i, "")
+    : lines.find((line) => !/^(?:invoice|receipt|tax invoice|date|tel|phone|email|www\.|https?:)/i.test(line) &&
+      !/(?:invoice|receipt)\s*(?:no|number|#)\s*[:#-]?\s*\w+/i.test(line) && line.length > 2)) || "";
+  const category = inferExpenseCategory(normalized);
+  const amount = parseInvoiceAmount(lines);
+  return { date, description, category, amount: amount ?? "" };
+}
+
+function parseInvoiceDate(text) {
+  const iso = /\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/.exec(text);
+  if (iso) return validInvoiceDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const numeric = /\b(\d{1,2})[/. -](\d{1,2})[/. -](20\d{2})\b/.exec(text);
+  if (numeric) return validInvoiceDate(Number(numeric[3]), Number(numeric[1]), Number(numeric[2]));
+  const named = /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),?\s+(20\d{2})\b/i.exec(text);
+  if (named) {
+    const month = new Date(`${named[1]} 1, ${named[3]}`).getMonth() + 1;
+    return validInvoiceDate(Number(named[3]), month, Number(named[2]));
+  }
+  return "";
+}
+
+function validInvoiceDate(year, month, day) {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "";
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function parseInvoiceAmount(lines) {
+  const amountPattern = /(?:[$€£]\s*)?\(?-?\d[\d,]*(?:\.\d{2})\)?/g;
+  const preferred = lines.filter((line) => /\b(?:grand\s+total|invoice\s+total|amount\s+due|balance\s+due|total\s+due|total)\b/i.test(line));
+  for (const line of [...preferred].reverse()) {
+    const matches = [...line.matchAll(amountPattern)];
+    if (matches.length) {
+      const value = Number(matches.at(-1)[0].replace(/[$€£,\s()]/g, ""));
+      if (Number.isFinite(value) && value > 0) return value;
+    }
+  }
+  const values = lines.filter((line) => !/\b(?:date|invoice|receipt|phone|tel|fax|tax\s+id)\b/i.test(line))
+    .flatMap((line) => [...line.matchAll(amountPattern)].map((match) =>
+    Number(match[0].replace(/[$€£,\s()]/g, ""))))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  return values.length ? Math.max(...values) : null;
+}
+
+function inferExpenseCategory(text) {
+  const explicit = /\bcategory\s*[:=-]\s*(operations|utilities|payroll|marketing|other)\b/i.exec(text);
+  if (explicit) return explicit[1][0].toUpperCase() + explicit[1].slice(1).toLowerCase();
+  const lower = text.toLowerCase();
+  if (/\b(?:electricity|water bill|internet|utility|utilities|gas bill)\b/.test(lower)) return "Utilities";
+  if (/\b(?:salary|payroll|wages)\b/.test(lower)) return "Payroll";
+  if (/\b(?:advertising|marketing|promotion)\b/.test(lower)) return "Marketing";
+  if (/\b(?:office|supplies|maintenance|rent|operations)\b/.test(lower)) return "Operations";
+  return "Other";
 }
 
 function recordPurchase(product, quantity, unitCost, date = now()) {
