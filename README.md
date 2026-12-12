@@ -158,10 +158,11 @@ OCR requires an internet connection for the initial download.
 Purchase invoices contain an invoice number and multiple product lines. Quantity is in
 packs, unit price is per pack, and stock increases by quantity multiplied by pack size
 in pieces. Purchases remain separate from operating expenses in profit calculations.
-The Receipt page supports barcode entry or camera scanning to add products to a sale.
-Select an existing customer and Cash or Credit. Saving assigns a receipt number and
-timestamp, deducts stock, and records the sale in the customer's ledger. Credit increases
-the balance and requires credit permission and enough remaining credit; cash is paid in full.
+The Cash Sales page supports barcode entry, camera scanning, or manual product selection.
+Cash sales can be recorded without a customer account; credit sales require an existing
+customer with credit permission and enough remaining credit. Saving assigns a receipt
+number and timestamp, deducts stock, and adds the sale to the Cash Sales log. Sales with
+a customer are also recorded in that customer's ledger; cash is paid in full.
 Use Print for a compact receipt, or WhatsApp / Email to share its full details. Sharing opens
 the selected external service or mail application and sends data only when the user confirms
 there. The page also retains **Record account payment** for paying an existing balance.
@@ -193,5 +194,5 @@ sale receipts, account payments, paid invoices and credit notes also credit it. 
 ignored. Recording an account payment for an invoice already marked Paid credits it twice.
 Receipts do not change invoice status. The Statement button shows a
 day-by-day running balance. Records are matched by customer name, and recording an invoice
-for a new name creates the customer; receipts require an existing account. New interface text falls back to English
+for a new name creates the customer; credit sales and account payments require an existing account. New interface text falls back to English
 until translated.

@@ -146,7 +146,7 @@ function validateDB(value) {
         throw new Error(`Invalid receipt amount in ${r.id || "backup"}.`);
       }
       const receipt = {
-        id: text(r, "id"), number: text(r, "number"), date, customer: text(r, "customer"),
+        id: text(r, "id"), number: text(r, "number"), date, customer: text(r, "customer", r.kind !== "sale" || r.paymentMethod !== "Cash"),
         amount, paymentMethod: r.paymentMethod, signature: text(r, "signature", r.kind !== "sale")
       };
       if (r.kind === "sale") {
@@ -164,7 +164,7 @@ function validateDB(value) {
         });
         const cents = items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.qty, 0);
         if (!Number.isSafeInteger(cents) || cents !== Math.round(amount * 100)) throw new Error("Receipt total does not match its items.");
-        Object.assign(receipt, { kind: "sale", customerId: text(r, "customerId"), timestamp, items });
+        Object.assign(receipt, { kind: "sale", customerId: text(r, "customerId", r.paymentMethod !== "Cash"), timestamp, items });
       } else if (r.kind !== undefined) {
         throw new Error("Invalid receipt kind.");
       }
@@ -371,8 +371,10 @@ function validateDB(value) {
   if (normalized.products.some((product) => product.customerId && !normalized.customers.some((customer) => customer.id === product.customerId))) {
     throw new Error("Product references a customer that does not exist.");
   }
-  if (normalized.receipts.some((receipt) => receipt.kind === "sale" && !normalized.customers.some((customer) =>
-    customer.id === receipt.customerId && customer.name.trim().toLowerCase() === receipt.customer.trim().toLowerCase()))) {
+  if (normalized.receipts.some((receipt) => receipt.kind === "sale" &&
+    !(receipt.paymentMethod === "Cash" && receipt.customerId === "" && receipt.customer === "") &&
+    !normalized.customers.some((customer) =>
+      customer.id === receipt.customerId && customer.name.trim().toLowerCase() === receipt.customer.trim().toLowerCase()))) {
     throw new Error("Receipt references a customer that does not match its account.");
   }
   return normalized;
@@ -432,7 +434,7 @@ function formatDate(value) {
 }
 function getCustomerLedger(name) {
   const customerName = String(name).trim().toLowerCase();
-  const matches = (record) => record.customer.trim().toLowerCase() === customerName;
+  const matches = (record) => Boolean(customerName) && record.customer.trim().toLowerCase() === customerName;
   const issued = DB.invoices.filter((invoice) => matches(invoice) && (invoice.status === "Sent" || invoice.status === "Paid"));
   const receipts = DB.receipts.filter(matches);
   const sales = receipts.filter((row) => row.kind === "sale");
