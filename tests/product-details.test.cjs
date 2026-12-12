@@ -9,7 +9,7 @@ test("product prices and pack details save while legacy fields remain intact", (
   let body;
   const form = {
     data: {
-      name: "Test", cost: "1", reorder: "", customerId: "",
+      name: "Test", cost: "1", reorder: "", supplier: "  Independent Supplier  ",
       priceA: "3.25", priceB: "3.5", priceC: "0", retailPrice: "5.75",
       barcode: "001234", packType: "Box", packSize: "12", boxCost: "10.5"
     },
@@ -35,15 +35,16 @@ test("product prices and pack details save while legacy fields remain intact", (
   context.openModal = (title, html) => { body = html; };
   context.closeModal = () => {};
   context.toast = () => {};
-  form.data.customerId = vm.runInContext("DB.customers[0].id", context);
   context.editProduct();
-  assert.match(body, /name="customerId"/);
+  assert.match(body, /name="supplier" list="productSuppliers"/);
   assert.match(body, /Green Market/);
+  assert.doesNotMatch(body, /name="customerId"/);
   assert.match(body, /name="reorder"[^>]*value=""/);
   assert.doesNotMatch(body, /name="sku"/);
   assert.ok(body.indexOf('name="name"') < body.indexOf('name="barcode"'));
-  assert.ok(body.indexOf('name="barcode"') < body.indexOf('name="cost"'));
-  assert.ok(body.indexOf('name="cost"') < body.indexOf('name="retailPrice"'));
+  assert.ok(body.indexOf('name="barcode"') < body.indexOf('name="retailPrice"'));
+  assert.match(body, /name="packSize"[^>]*><\/div>\s*<div class="field"><label[^>]*>Cost per piece<\/label><input[^>]*name="cost"/);
+  assert.ok(body.indexOf('name="reorder"') > body.indexOf('id="productCartonMargin"'));
   assert.doesNotMatch(body, /name="(?:category|description|price|sku)"|Additional price tiers/);
   assert.doesNotMatch(body, /name="stock"|Opening stock/);
   assert.equal(elements.productPiecePrice.textContent, "$5.75");
@@ -86,12 +87,13 @@ test("product prices and pack details save while legacy fields remain intact", (
   assert.equal(product.cost, 1);
   assert.equal(product.stock, 0);
   assert.equal(product.reorder, null);
-  assert.equal(product.customerId, form.data.customerId);
+  assert.equal(product.supplier, "Independent Supplier");
+  assert.equal(product.customerId, "");
   assert.equal(product.category, "");
   assert.deepEqual([product.priceA, product.priceB, product.priceC, product.retailPrice], [3.25, 3.5, 0, 5.75]);
   assert.deepEqual(product.priceTiers, []);
   context.editProduct(vm.runInContext("DB.products.at(-1)", context));
-  assert.match(body, new RegExp(`value="${product.customerId}" selected`));
+  assert.match(body, /name="supplier"[^>]*value="Independent Supplier"/);
   assert.match(body, /value="001234"/);
   assert.match(body, /name="retailPrice"[^>]*value="5.75"/);
   vm.runInContext("DB.products.at(-1).stock = 19", context);
@@ -104,9 +106,11 @@ test("product prices and pack details save while legacy fields remain intact", (
   const legacy = vm.runInContext("DB.products[0]", context);
   legacy.description = "Legacy description";
   legacy.priceTiers = [{ name: "Legacy tier", price: 3 }];
+  legacy.customerId = vm.runInContext("DB.customers[0].id", context);
   context.editProduct(legacy);
+  assert.match(body, /name="supplier"[^>]*value="Green Market"/);
   assert.match(body, /name="retailPrice"[^>]*value="24"/);
-  form.data = { ...form.data, name: legacy.name, location: "",
+  form.data = { ...form.data, name: legacy.name, location: "", supplier: "Green Market",
     cost: String(legacy.cost), retailPrice: "27", reorder: String(legacy.reorder) };
   saveButton.click();
   assert.equal(saved.products[0].category, "Groceries");
@@ -116,6 +120,8 @@ test("product prices and pack details save while legacy fields remain intact", (
   assert.deepEqual(saved.products[0].priceTiers, [{ name: "Legacy tier", price: 3 }]);
   assert.equal(saved.products[0].price, 27);
   assert.equal(saved.products[0].retailPrice, 27);
+  assert.equal(saved.products[0].supplier, "Green Market");
+  assert.equal(saved.products[0].customerId, "");
 });
 
 test("barcode lookup offers exact matches without replacing the form until confirmed", () => {

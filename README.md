@@ -117,8 +117,10 @@ carton price as retail price multiplied by pack size; this display does not chan
 cost, or invoice quantities. Piece margin uses cost per piece and retail price per piece;
 carton margin uses cost per carton (box cost) and the calculated carton price. Margin is
 (selling price minus cost) divided by selling price, and is unavailable for zero selling
-price. Stock movements are recorded in pieces, not cartons. Products may optionally be
-linked to a customer; linked customers cannot be deleted until unlinked. Leaving reorder
+price. Stock movements are recorded in pieces, not cartons. Products may optionally have
+a supplier name, with customer names offered as suggestions. Supplier names are independent
+text, not links to customer records. Existing customer-linked products display that customer's
+name as the supplier until saved, at which point the customer link is removed. Leaving reorder
 level blank disables reorder alerts for that product. Existing categories, descriptions, and additional price tiers
 remain in backups even though they are no longer editable in the product form. The camera
 scanner requires HTTPS (or localhost) and camera permission; barcodes can also be entered

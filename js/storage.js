@@ -97,7 +97,7 @@ function validateDB(value) {
         id: text(p, "id"), sku: text(p, "sku", false), name: text(p, "name"), category: text(p, "category", false),
         location, cost: number(p, "cost"), price: number(p, "price"),
         stock: number(p, "stock", { integer: true }), reorder: p.reorder == null ? null : number(p, "reorder", { integer: true }),
-        customerId: text(p, "customerId", false)
+        customerId: text(p, "customerId", false), supplier: text(p, "supplier", false)
       };
     }),
     stockMoves: records("stockMoves", (m) => ({

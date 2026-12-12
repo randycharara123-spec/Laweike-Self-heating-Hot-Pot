@@ -63,29 +63,26 @@ function editProduct(product) {
         <p id="barcodeStatus" class="muted" role="status" data-i18n-live></p>
         <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner" data-i18n="Close scanner">Close scanner</button></div>
       </div>
-      <div class="field"><label for="productCustomer" data-i18n="Customer">Customer</label><select id="productCustomer" name="customerId">
-        <option value="" data-i18n="No customer selected">No customer selected</option>
-        ${DB.customers.map((customer) => `<option value="${escapeHTML(customer.id)}" ${p.customerId === customer.id ? "selected" : ""}>${escapeHTML(customer.name)}</option>`).join("")}
-      </select></div>
+      <div class="field"><label for="productSupplier" data-i18n="Supplier">Supplier</label><input id="productSupplier" name="supplier" list="productSuppliers" value="${escapeHTML(p.supplier || DB.customers.find((customer) => customer.id === p.customerId)?.name || "")}"><datalist id="productSuppliers">${DB.customers.map((customer) => `<option value="${escapeHTML(customer.name)}"></option>`).join("")}</datalist></div>
       <div class="field"><label for="productLocation" data-i18n="Location">Location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
         <option value="" ${p.location ? "disabled" : "selected"} data-i18n="${product && !p.location ? "Unassigned" : "Select location"}">${product && !p.location ? "Unassigned" : "Select location"}</option>
         ${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" ${p.location === location ? "selected" : ""} data-i18n="${location}">${location}</option>`).join("")}
       </select></div>
-      <div class="field"><label for="productCost" data-i18n="Cost per piece">Cost per piece</label><input id="productCost" name="cost" type="number" min="0" step=".01" value="${p.cost}" required></div>
       <div class="field"><label for="productRetailPrice" data-i18n="Retail price per piece">Retail price per piece</label><input id="productRetailPrice" name="retailPrice" type="number" min="0" step=".01" value="${p.retailPrice ?? p.price}" required></div>
-      <div class="field"><label data-i18n="Reorder level">Reorder level</label><input name="reorder" type="number" min="0" step="1" value="${p.reorder ?? ""}"></div>
       <div class="field"><label for="productPriceA" data-i18n="Price A">Price A</label><input id="productPriceA" name="priceA" type="number" min="0" step=".01" value="${p.priceA ?? ""}"></div>
       <div class="field"><label for="productPriceB" data-i18n="Price B">Price B</label><input id="productPriceB" name="priceB" type="number" min="0" step=".01" value="${p.priceB ?? ""}"></div>
       <div class="field"><label for="productPriceC" data-i18n="Price C">Price C</label><input id="productPriceC" name="priceC" type="number" min="0" step=".01" value="${p.priceC ?? ""}"></div>
       <div class="field"><label for="productPackType" data-i18n="Pack type">Pack type</label><input id="productPackType" name="packType" value="${escapeHTML(p.packType || "")}"></div>
-      <div class="field"><label for="productPackSize" data-i18n="Pack size (units)">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
       <div class="field"><label for="productBoxCost" data-i18n="Cost per carton">Cost per carton</label><input id="productBoxCost" name="boxCost" type="number" min="0" step=".01" value="${p.boxCost ?? ""}"></div>
+      <div class="field"><label for="productPackSize" data-i18n="Pack size (units)">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
+      <div class="field"><label for="productCost" data-i18n="Cost per piece">Cost per piece</label><input id="productCost" name="cost" type="number" min="0" step=".01" value="${p.cost}" required></div>
       <div class="field"><label for="productPiecePrice" data-i18n="Price per piece">Price per piece</label><output id="productPiecePrice" aria-live="polite"></output></div>
       <div class="field"><label for="productCartonPrice" data-i18n="Price per carton">Price per carton</label><output id="productCartonPrice" aria-live="polite"></output></div>
       <div class="field"><label for="productPieceMargin" data-i18n="Piece profit margin">Piece profit margin</label><output id="productPieceMargin" aria-live="polite"></output></div>
       <div class="field"><label for="productCartonMargin" data-i18n="Carton profit margin">Carton profit margin</label><output id="productCartonMargin" aria-live="polite"></output></div>
       <p class="muted field full" data-i18n="Carton price is the retail price per piece multiplied by the number of pieces in the carton.">Carton price is the retail price per piece multiplied by the number of pieces in the carton.</p>
       <p class="muted field full" data-i18n="Profit margin is (selling price minus cost) divided by selling price. Stock quantities are recorded in pieces.">Profit margin is (selling price minus cost) divided by selling price. Stock quantities are recorded in pieces.</p>
+      <div class="field"><label data-i18n="Reorder level">Reorder level</label><input name="reorder" type="number" min="0" step="1" value="${p.reorder ?? ""}"></div>
     </form>`,
     `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveProductBtn" data-i18n="Save">Save</button>`);
   const form = document.getElementById("productForm");
@@ -147,15 +144,13 @@ function editProduct(product) {
     }
     data.packSize = data.packSize === "" ? null : Number(data.packSize);
     data.boxCost = data.boxCost === "" ? null : Number(data.boxCost);
-    data.barcode = data.barcode.trim(); data.packType = data.packType.trim();
+    data.barcode = data.barcode.trim(); data.packType = data.packType.trim(); data.supplier = data.supplier.trim();
     data.name = data.name.trim();
     if (!data.name) {
       toast("Product name is required.", "error");
       return;
     }
-    if (data.customerId && !DB.customers.some((customer) => customer.id === data.customerId)) {
-      toast("Customer not found.", "error"); return;
-    }
+    data.customerId = "";
     const previous = DB;
     DB = { ...DB, products: product
       ? DB.products.map((item) => item.id === product.id ? { ...item, ...data } : item)

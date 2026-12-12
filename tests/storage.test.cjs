@@ -57,9 +57,12 @@ test("product customer links and optional reorder levels survive backups", () =>
   const context = createContext();
   const db = context.sampleDB();
   db.products[0].customerId = db.customers[0].id;
+  db.products[0].supplier = "Supplier <A>";
   db.products[0].reorder = null;
   const restored = context.validateDB(JSON.parse(JSON.stringify(context.validateDB(db))));
   assert.equal(restored.products[0].customerId, db.customers[0].id);
+  assert.equal(restored.products[0].supplier, "Supplier <A>");
+  assert.equal(restored.products[1].supplier, "");
   assert.equal(restored.products[0].reorder, null);
   assert.equal(restored.products[1].reorder, db.products[1].reorder);
   db.products[0].customerId = "missing";

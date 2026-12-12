@@ -8,7 +8,7 @@ test("product location is saved, displayed, and retained when editing", () => {
   let modalBody;
   let persisted;
   const form = {
-    data: { name: "Test", cost: "1", reorder: "1", location: "Warehouse", customerId: "",
+    data: { name: "Test", cost: "1", reorder: "1", location: "Warehouse", supplier: "",
       priceA: "", priceB: "", priceC: "", retailPrice: "2", barcode: "", packType: "", packSize: "", boxCost: "" },
     reportValidity: () => true
   };
