@@ -65,12 +65,13 @@ test("customer form saves and edits credit fields while preserving existing emai
   assert.match(modalBody, /name="creditLimit"/);
   assert.match(modalBody, /name="allowCredit" type="checkbox" role="switch"/);
   const generatedId = modalBody.match(/id="customerId" value="([^"]+)" readonly/)[1];
-  assert.match(generatedId, /^C-/);
+  assert.equal(generatedId, "CUS-1001");
   assert.match(modalBody, /name="location"/);
   save.click();
   const created = persisted.customers.at(-1);
   assert.equal(created.name, "New Customer");
   assert.equal(created.id, generatedId);
+  assert.equal(persisted.nextCustomerIdNumber, 1002);
   assert.equal(created.location, "Downtown");
   assert.equal(created.phone, "555-1234");
   assert.equal(created.customerType, "Wholesale");
@@ -89,6 +90,56 @@ test("customer form saves and edits credit fields while preserving existing emai
   assert.equal(persisted.customers[0].creditLimit, 0);
   assert.equal(persisted.customers[0].allowCredit, false);
   assert.equal(persisted.customers[0].location, "Warehouse");
+});
+
+test("customer IDs advance across deletion, backup restore, and older databases", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  delete db.nextCustomerIdNumber;
+  assert.equal(context.validateDB(db).nextCustomerIdNumber, 1001);
+  db.customers[0].id = "cus-1008";
+  db.customers[1].id = "CUS-1002";
+  const restored = context.validateDB(db);
+  assert.equal(restored.nextCustomerIdNumber, 1009);
+  restored.customers = [];
+  assert.equal(context.validateDB(JSON.parse(JSON.stringify(restored))).nextCustomerIdNumber, 1009);
+  restored.nextCustomerIdNumber = 1001;
+  restored.customers = db.customers;
+  assert.equal(context.validateDB(restored).nextCustomerIdNumber, 1009);
+  restored.nextCustomerIdNumber = "1009";
+  assert.throws(() => context.validateDB(restored), /Invalid next customer ID/);
+});
+
+test("new customer IDs are sequential and failed saves do not consume them", () => {
+  const context = createContext();
+  let modalBody, saved;
+  const add = { addEventListener(type, handler) { this[type] = handler; } };
+  const save = { addEventListener(type, handler) { this[type] = handler; } };
+  const form = {
+    data: { name: "One", phone: "123", location: "", customerType: "", creditLimit: "" },
+    elements: { allowCredit: { checked: false } }, reportValidity() { return true; }
+  };
+  context.FormData = class { constructor(element) { return Object.entries(element.data); } };
+  context.document.getElementById = (id) => id === "customerForm" ? form : id === "addCustomerBtn" ? add : save;
+  context.openModal = (title, body) => { modalBody = body; };
+  context.closeModal = context.navigate = context.toast = () => {};
+  const container = { innerHTML: "", querySelector() { return { addEventListener() {} }; }, querySelectorAll() { return []; } };
+  context.renderAccounts(container);
+  add.click();
+  assert.match(modalBody, /id="customerId" value="CUS-1001" readonly/);
+  context.console = { error() {} };
+  context.localStorage.setItem = () => { throw new Error("storage unavailable"); };
+  save.click();
+  assert.equal(vm.runInContext("DB.nextCustomerIdNumber", context), 1001);
+  assert.equal(vm.runInContext("DB.customers.length", context), 2);
+  context.localStorage.setItem = (key, value) => { saved = JSON.parse(value); };
+  save.click();
+  assert.equal(saved.customers.at(-1).id, "CUS-1001");
+  add.click();
+  assert.match(modalBody, /id="customerId" value="CUS-1002" readonly/);
+  form.data.name = "Two";
+  save.click();
+  assert.equal(saved.customers.at(-1).id, "CUS-1002");
 });
 
 test("customer deletion protects linked records and rolls back failed saves", () => {

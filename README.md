@@ -40,7 +40,9 @@ The interface uses the bundled MIT-licensed i18next 25.8.18 library.
 
 ## Customers
 
-Customer IDs are generated automatically. Customer records can include a location,
+New customer IDs are generated sequentially starting at `CUS-1001`; existing IDs remain
+unchanged. Deleted IDs are not reused, and the next number is included in backups.
+Customer records can include a location,
 wholesale or retail type, credit limit, and credit permission. Deletion requires
 confirmation and is blocked for customers with linked invoices, quotations, credit
 notes, or receipts so their history remains accessible.

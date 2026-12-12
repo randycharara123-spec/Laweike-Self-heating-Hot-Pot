@@ -30,7 +30,8 @@ function sampleDB() {
     ],
     expenses: [],
     transactions: [],
-    annualArchives: []
+    annualArchives: [],
+    nextCustomerIdNumber: 1001
   };
 }
 
@@ -207,6 +208,22 @@ function validateDB(value) {
       };
     })
   };
+  if (value.nextCustomerIdNumber !== undefined &&
+      (!Number.isSafeInteger(value.nextCustomerIdNumber) || value.nextCustomerIdNumber < 1001)) {
+    throw new Error("Invalid next customer ID number.");
+  }
+  const customerIdNumbers = normalized.customers.map((customer) => {
+    const match = /^CUS-(\d+)$/i.exec(customer.id.trim());
+    if (!match) return 1000;
+    const number = Number(match[1]);
+    if (!Number.isSafeInteger(number) || number >= Number.MAX_SAFE_INTEGER) {
+      throw new Error("Customer ID number exceeds the supported range.");
+    }
+    return number;
+  });
+  normalized.nextCustomerIdNumber = customerIdNumbers.reduce(
+    (next, number) => Math.max(next, number + 1), value.nextCustomerIdNumber ?? 1001
+  );
   if (new Set(normalized.annualArchives.map((archive) => archive.year)).size !== normalized.annualArchives.length) {
     throw new Error("Duplicate annual archive year.");
   }

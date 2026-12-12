@@ -30,10 +30,14 @@ function renderAccounts(container) {
       saveDB();closeModal();navigate("accounts");toast("Customer updated","success");
       return;
     }
-    if(DB.customers.some((item)=>item.id.toLowerCase()===customerId.toLowerCase())){
+    if(customerId!==`CUS-${DB.nextCustomerIdNumber}` ||
+      DB.customers.some((item)=>item.id.trim().toLowerCase()===customerId.toLowerCase())){
       toast("Customer ID already exists. Please reopen the form.","error");return;
     }
-    DB.customers.push({id:customerId,...data});saveDB();closeModal();navigate("accounts");toast("Customer saved","success");
+    const previous=DB;
+    DB={...DB,customers:[...DB.customers,{id:customerId,...data}],nextCustomerIdNumber:DB.nextCustomerIdNumber+1};
+    try { saveDB(); } catch(error) { DB=previous; return; }
+    closeModal();navigate("accounts");toast("Customer saved","success");
   };
   const customerForm=(customer=null, customerId=customer?.id)=>`<form id="customerForm" class="form-grid">
       <div class="field"><label for="customerId" data-i18n="Customer ID">Customer ID</label><input id="customerId" value="${escapeHTML(customerId)}" readonly></div>
@@ -51,8 +55,10 @@ function renderAccounts(container) {
       <p class="muted field full" data-i18n="Sent invoices require credit to be enabled and a credit limit to be set.">Sent invoices require credit to be enabled and a credit limit to be set.</p>
     </form>`;
   const addCustomer=()=>{
-    let customerId;
-    do { customerId=uid("C"); } while(DB.customers.some((item)=>item.id.toLowerCase()===customerId.toLowerCase()));
+    if(DB.nextCustomerIdNumber>=Number.MAX_SAFE_INTEGER){
+      toast("Customer ID number exceeds the supported range.","error");return;
+    }
+    const customerId=`CUS-${DB.nextCustomerIdNumber}`;
     openModal("Add customer",customerForm(null,customerId),`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
     document.getElementById("saveCustomerBtn").addEventListener("click",()=>{
       saveCustomer(document.getElementById("customerForm"),null,customerId);
