@@ -2,9 +2,17 @@ function renderAccounts(container) {
   const saveCustomer=(form, customer=null)=>{
     if(!form.reportValidity())return;
     const data=Object.fromEntries(new FormData(form));
-    data.name=data.name.trim();data.email=data.email.trim();data.phone=data.phone.trim();
+    data.name=data.name.trim();data.phone=data.phone.trim();
+    if ("email" in data) data.email=data.email.trim();
+    data.allowCredit=form.elements.allowCredit.checked;
+    data.creditLimit=data.creditLimit === "" ? null : Number(data.creditLimit);
     if(!data.name){toast("Customer name is required.","error");return;}
     if(!data.phone){toast("Customer phone is required.","error");return;}
+    if(!["","Wholesale","Retail"].includes(data.customerType)){toast("Choose a valid customer type.","error");return;}
+    if(data.creditLimit !== null && (!Number.isFinite(data.creditLimit) || data.creditLimit < 0 ||
+      !Number.isSafeInteger(Math.round(data.creditLimit * 100)) || Math.abs(data.creditLimit * 100 - Math.round(data.creditLimit * 100)) > 1e-7)){
+      toast("Credit limit must be a non-negative amount.","error");return;
+    }
     if(DB.customers.some((item)=>item.id!==customer?.id&&item.name.trim().toLowerCase()===data.name.toLowerCase())){
       toast("That customer already exists.","error");return;
     }
@@ -23,11 +31,21 @@ function renderAccounts(container) {
     }
     DB.customers.push({id:uid("C"),...data});saveDB();closeModal();navigate("accounts");toast("Customer saved","success");
   };
+  const customerForm=(customer=null)=>`<form id="customerForm" class="form-grid">
+      <div class="field"><label for="customerName" data-i18n="Customer Name">Customer Name</label><input id="customerName" name="name" value="${escapeHTML(customer?.name || "")}" required></div>
+      <div class="field"><label for="customerPhone" data-i18n="Phone Number">Phone Number</label><input id="customerPhone" name="phone" type="tel" value="${escapeHTML(customer?.phone || "")}" required></div>
+      ${customer ? `<div class="field full"><label for="customerEmail" data-i18n="Email">Email</label><input id="customerEmail" name="email" type="email" value="${escapeHTML(customer.email)}"></div>` : ""}
+      <div class="field"><label for="customerType" data-i18n="Customer Type">Customer Type</label><select id="customerType" name="customerType">
+        <option value="" data-i18n="Select customer type">Select customer type</option>
+        <option value="Wholesale" ${customer?.customerType==="Wholesale"?"selected":""} data-i18n="Wholesale">Wholesale</option>
+        <option value="Retail" ${customer?.customerType==="Retail"?"selected":""} data-i18n="Retail">Retail</option>
+      </select></div>
+      <div class="field"><label for="customerCreditLimit" data-i18n="Credit Limit">Credit Limit</label><input id="customerCreditLimit" name="creditLimit" type="number" min="0" step=".01" value="${escapeHTML(customer?.creditLimit ?? "")}"></div>
+      <label class="customer-credit-toggle"><input name="allowCredit" type="checkbox" role="switch" ${customer?.allowCredit===true?"checked":""}><span data-i18n="Allow Credit">Allow Credit</span></label>
+      <p class="muted field full" data-i18n="Sent invoices require credit to be enabled and a credit limit to be set.">Sent invoices require credit to be enabled and a credit limit to be set.</p>
+    </form>`;
   const addCustomer=()=>{
-    openModal("Add customer",`<form id="customerForm" class="form-grid">
-      <div class="field"><label data-i18n="Name">Name</label><input name="name" required></div><div class="field"><label data-i18n="Phone">Phone</label><input name="phone" type="tel" required></div>
-      <div class="field full"><label data-i18n="Email">Email</label><input name="email" type="email"></div>
-    </form>`,`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
+    openModal("Add customer",customerForm(),`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
     document.getElementById("saveCustomerBtn").addEventListener("click",()=>{
       saveCustomer(document.getElementById("customerForm"));
     });
@@ -57,10 +75,7 @@ function renderAccounts(container) {
     button.addEventListener("click",()=>{
       const customer=DB.customers.find((item)=>item.id===button.dataset.editCustomer);
       if(!customer){toast("Customer not found.","error");return;}
-      openModal("Edit customer",`<form id="customerForm" class="form-grid">
-        <div class="field"><label data-i18n="Name">Name</label><input name="name" value="${escapeHTML(customer.name)}" required></div><div class="field"><label data-i18n="Phone">Phone</label><input name="phone" type="tel" value="${escapeHTML(customer.phone)}" required></div>
-        <div class="field full"><label data-i18n="Email">Email</label><input name="email" type="email" value="${escapeHTML(customer.email)}"></div>
-      </form>`,`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
+      openModal("Edit customer",customerForm(customer),`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
       document.getElementById("saveCustomerBtn").addEventListener("click",()=>{
         saveCustomer(document.getElementById("customerForm"),customer);
       });

@@ -1,0 +1,156 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+function createContext() {
+  const context = vm.createContext({
+    console, document: { addEventListener() {} },
+    localStorage: { getItem() { return null; }, setItem() {} }
+  });
+  for (const file of ["storage.js", "accounts.js", "invoices.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", file), "utf8"), context);
+  }
+  return context;
+}
+
+test("customer credit settings survive backups and old records remain unconfigured", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  Object.assign(db.customers[0], { customerType: "Wholesale", creditLimit: 125.5, allowCredit: true });
+  const restored = context.validateDB(JSON.parse(JSON.stringify(context.validateDB(db))));
+  assert.equal(restored.customers[0].customerType, "Wholesale");
+  assert.equal(restored.customers[0].creditLimit, 125.5);
+  assert.equal(restored.customers[0].allowCredit, true);
+  assert.equal(restored.customers[1].creditLimit, null);
+  assert.equal(restored.customers[1].allowCredit, null);
+  assert.equal(restored.customers[1].email, db.customers[1].email);
+  for (const [field, value] of [["customerType", "Other"], ["allowCredit", "yes"], ["creditLimit", -1], ["creditLimit", 0.001]]) {
+    const invalid = context.sampleDB();
+    invalid.customers[0][field] = value;
+    assert.throws(() => context.validateDB(invalid), /Invalid/);
+  }
+});
+
+test("customer form saves and edits credit fields while preserving existing email", () => {
+  const context = createContext();
+  let modalBody;
+  let persisted;
+  const add = { addEventListener(type, handler) { this[type] = handler; } };
+  const save = { addEventListener(type, handler) { this[type] = handler; } };
+  const edit = { dataset: {}, addEventListener(type, handler) { this[type] = handler; } };
+  const form = {
+    data: { name: " New Customer ", phone: " 555-1234 ", customerType: "Wholesale", creditLimit: "125.50" },
+    elements: { allowCredit: { checked: true } },
+    reportValidity() { return true; }
+  };
+  context.FormData = class { constructor(element) { return Object.entries(element.data); } };
+  context.document.getElementById = (id) => id === "customerForm" ? form : id === "addCustomerBtn" ? add : save;
+  context.localStorage.setItem = (key, value) => { persisted = JSON.parse(value); };
+  context.openModal = (title, body) => { modalBody = body; };
+  context.closeModal = context.navigate = context.toast = () => {};
+  const search = { addEventListener() {} };
+  const container = {
+    innerHTML: "",
+    querySelector() { return search; },
+    querySelectorAll(selector) { return selector === "[data-edit-customer]" && edit.dataset.editCustomer ? [edit] : []; }
+  };
+  context.renderAccounts(container);
+  add.click();
+  assert.doesNotMatch(modalBody, /name="email"/);
+  assert.match(modalBody, /name="customerType"/);
+  assert.match(modalBody, /name="creditLimit"/);
+  assert.match(modalBody, /name="allowCredit" type="checkbox" role="switch"/);
+  save.click();
+  const created = persisted.customers.at(-1);
+  assert.equal(created.name, "New Customer");
+  assert.equal(created.phone, "555-1234");
+  assert.equal(created.customerType, "Wholesale");
+  assert.equal(created.creditLimit, 125.5);
+  assert.equal(created.allowCredit, true);
+  edit.dataset.editCustomer = persisted.customers[0].id;
+  context.renderAccounts(container);
+  edit.click();
+  assert.match(modalBody, /orders@greenmarket\.example/);
+  form.data = { name: "Green Market", phone: "555-0101", email: "orders@greenmarket.example", customerType: "Retail", creditLimit: "0" };
+  form.elements.allowCredit.checked = false;
+  save.click();
+  assert.equal(persisted.customers[0].email, "orders@greenmarket.example");
+  assert.equal(persisted.customers[0].customerType, "Retail");
+  assert.equal(persisted.customers[0].creditLimit, 0);
+  assert.equal(persisted.customers[0].allowCredit, false);
+});
+
+test("credit checks include existing balances and allow the exact limit", () => {
+  const context = createContext();
+  vm.runInContext(`
+    DB.invoices = [{ id: "i", number: "I", customer: "Green Market", date: "2026-01-01", status: "Sent", total: 80, items: [] }];
+    DB.receipts = [{ customer: "Green Market", amount: 10, date: "2026-01-02", number: "R" }];
+    DB.creditNotes = [{ customer: "Green Market", amount: 5, date: "2026-01-03", number: "C" }];
+  `, context);
+  assert.match(context.invoiceCreditError("missing", 1), /Enable credit/);
+  assert.match(context.invoiceCreditError("Green Market", 1), /Enable credit/);
+  vm.runInContext('DB.customers[0].allowCredit = true', context);
+  assert.match(context.invoiceCreditError("Green Market", 1), /credit limit/);
+  vm.runInContext('DB.customers[0].creditLimit = 100', context);
+  assert.equal(context.invoiceCreditError(" green market ", 35), "");
+  assert.match(context.invoiceCreditError("Green Market", 35.01), /exceed/);
+  vm.runInContext('DB.customers[0].allowCredit = false', context);
+  assert.match(context.invoiceCreditError("Green Market", 1), /Enable credit/);
+});
+
+test("invoice saving enforces credit before changing stock or invoices", () => {
+  for (const scenario of [
+    { status: "Sent", allowed: null, limit: null, price: 1, saved: false },
+    { status: "Sent", allowed: true, limit: 50, price: 50.01, saved: false },
+    { status: "Sent", allowed: true, limit: 50, price: 50, saved: true },
+    { status: "Paid", allowed: null, limit: null, price: 100, saved: true },
+    { status: "Draft", allowed: null, limit: null, price: 100, saved: true }
+  ]) {
+    const context = createContext();
+    const db = context.sampleDB();
+    db.invoices = [];
+    Object.assign(db.customers[0], { allowCredit: scenario.allowed, creditLimit: scenario.limit });
+    context.testDB = db;
+    vm.runInContext("DB = testDB", context);
+    const field = (value) => ({ value, addEventListener(type, handler) { this[type] = handler; } });
+    const form = {
+      elements: { customer: field("Green Market"), customerEmail: field(""), customerPhone: field(""),
+        status: field(scenario.status), discountRate: field("0"), taxRate: field("0") },
+      reportValidity() { return true; }
+    };
+    const lineFields = {
+      ".invoice-product": field(db.products[0].id), ".invoice-qty": field("1"), ".invoice-price": field(String(scenario.price))
+    };
+    const row = { querySelector(selector) { return lineFields[selector] ||= {}; } };
+    const rows = { children: [], addEventListener() {}, appendChild(item) { this.children.push(item); },
+      querySelectorAll() { return this.children; } };
+    const save = { addEventListener(type, handler) { this[type] = handler; } };
+    const elements = { invoiceForm: form, invoiceRows: rows, saveInvoiceBtn: save };
+    context.document.createElement = () => row;
+    context.document.getElementById = (id) => elements[id] ||= { addEventListener() {} };
+    context.FormData = class {
+      constructor() {
+        return Object.entries({ number: "INV-2000", customer: form.elements.customer.value, customerEmail: "", customerPhone: "",
+          date: "2026-01-01", dueDate: "", currency: "USD", priceType: "Standard", status: form.elements.status.value,
+          discountRate: "0", taxRate: "0" });
+      }
+    };
+    context.openModal = context.closeModal = context.navigate = context.toast = () => {};
+    context.uiTranslate = (key) => key;
+    let persisted;
+    context.localStorage.setItem = (key, value) => { persisted = JSON.parse(value); };
+    const startingStock = db.products[0].stock;
+    context.editInvoice();
+    save.click();
+    if (!scenario.saved) {
+      assert.equal(persisted, undefined, JSON.stringify(scenario));
+      assert.equal(db.invoices.length, 0);
+      assert.equal(db.products[0].stock, startingStock);
+    } else {
+      assert.equal(persisted.invoices[0].status, scenario.status);
+      assert.equal(persisted.products[0].stock, startingStock - (scenario.status === "Draft" ? 0 : 1));
+    }
+  }
+});

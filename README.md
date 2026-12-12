@@ -104,6 +104,11 @@ standard price, and pack details do not change stock or cost calculations. The c
 scanner requires HTTPS (or localhost) and camera permission; barcodes can also be entered
 manually. On the Products page, search by name, SKU, category, or barcode; the scanner
 fills the search field and filters the list. Accounts can be filtered by customer name.
+Customer records can also store a type, optional credit limit, and credit permission;
+sent invoices require credit permission and a limit, and cannot push the customer's
+balance above that limit. Draft and paid invoices do not add unpaid credit exposure.
+Existing customers must be configured before receiving sent invoices. Existing customer
+email addresses are retained and can still be edited. These settings are included in backups.
 Scanning is performed locally using the browser's `BarcodeDetector` or the
 bundled Apache-2.0-licensed ZXing library (`@zxing/library` 0.23.0).
 

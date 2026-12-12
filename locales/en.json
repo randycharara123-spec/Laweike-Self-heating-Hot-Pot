@@ -312,5 +312,19 @@
   "Privacy Policy": "Privacy Policy",
   "Terms of Service": "Terms of Service",
   "Support": "Support",
-  "White Paper": "White Paper"
+  "White Paper": "White Paper",
+  "Customer Name": "Customer Name",
+  "Customer Type": "Customer Type",
+  "Select customer type": "Select customer type",
+  "Wholesale": "Wholesale",
+  "Retail": "Retail",
+  "Credit Limit": "Credit Limit",
+  "Allow Credit": "Allow Credit",
+  "Sent invoices require credit to be enabled and a credit limit to be set.": "Sent invoices require credit to be enabled and a credit limit to be set.",
+  "Choose a valid customer type.": "Choose a valid customer type.",
+  "Credit limit must be a non-negative amount.": "Credit limit must be a non-negative amount.",
+  "Enable credit for this customer before saving a sent invoice.": "Enable credit for this customer before saving a sent invoice.",
+  "Set a credit limit for this customer before saving a sent invoice.": "Set a credit limit for this customer before saving a sent invoice.",
+  "Customer credit balance is outside the supported range.": "Customer credit balance is outside the supported range.",
+  "Invoice would exceed the customer's credit limit.": "Invoice would exceed the customer's credit limit."
 }

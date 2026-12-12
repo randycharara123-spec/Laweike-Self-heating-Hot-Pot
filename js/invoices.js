@@ -36,6 +36,20 @@ function invoiceStockQuantities(lines) {
   return quantities;
 }
 
+function invoiceCreditError(name, total) {
+  const customer = DB.customers.find((item) => item.name.trim().toLowerCase() === name.trim().toLowerCase());
+  if (!customer || customer.allowCredit !== true) return "Enable credit for this customer before saving a sent invoice.";
+  if (customer.creditLimit == null) return "Set a credit limit for this customer before saving a sent invoice.";
+  const balance = Math.round(getCustomerLedger(customer.name).remaining * 100);
+  const limit = Math.round(customer.creditLimit * 100);
+  const amount = Math.round(total * 100);
+  if (![balance, limit, amount, balance + amount].every(Number.isSafeInteger)) {
+    return "Customer credit balance is outside the supported range.";
+  }
+  if (balance + amount > limit) return "Invoice would exceed the customer's credit limit.";
+  return "";
+}
+
 function editInvoice() {
   if (!DB.products.length) {
     toast("Add a product before creating an invoice.", "error");
@@ -57,6 +71,7 @@ function editInvoice() {
           <div class="field"><label for="invoiceDueDate" data-i18n="Due date">Due date</label><input id="invoiceDueDate" name="dueDate" type="date"></div>
           <div class="field"><label for="invoiceStatus" data-i18n="Status">Status</label><select id="invoiceStatus" name="status"><option value="Draft" data-i18n="Draft">Draft</option><option value="Sent" data-i18n="Sent">Sent</option><option value="Paid" data-i18n="Paid">Paid</option></select></div>
         </div>
+        <p id="invoiceCreditStatus" class="muted" role="status" data-i18n-live></p>
       </section>
       <section class="invoice-section" aria-labelledby="invoiceItemsTitle">
         <h3 id="invoiceItemsTitle" data-i18n="Items">Items</h3>
@@ -81,6 +96,18 @@ function editInvoice() {
 
   const form = document.getElementById("invoiceForm");
   const rows = document.getElementById("invoiceRows");
+  const updateCreditStatus = (total) => {
+    const name = form.elements.customer.value.trim();
+    const status = document.getElementById("invoiceCreditStatus");
+    if (!name) { status.textContent = ""; return; }
+    const customer = DB.customers.find((item) => item.name.trim().toLowerCase() === name.toLowerCase());
+    if (!customer || customer.allowCredit !== true || customer.creditLimit == null) {
+      status.textContent = invoiceCreditError(name, total);
+      return;
+    }
+    const error = form.elements.status.value === "Sent" ? invoiceCreditError(name, total) : "";
+    status.textContent = error || `${uiTranslate("Credit Limit")}: ${money(customer.creditLimit)}. ${uiTranslate("Remaining balance")}: ${money(getCustomerLedger(customer.name).remaining)}.`;
+  };
   const items = () => Array.from(rows.querySelectorAll("tr")).map((row) => {
     const product = DB.products.find((item) => item.id === row.querySelector(".invoice-product").value);
     return { product, qty: Number(row.querySelector(".invoice-qty").value), price: Number(row.querySelector(".invoice-price").value) };
@@ -108,6 +135,7 @@ function editInvoice() {
     document.getElementById("invoiceDiscountAmount").textContent = `− ${money(totals.discount)}`;
     document.getElementById("invoiceTaxAmount").textContent = `+ ${money(totals.tax)}`;
     document.getElementById("invoiceTotal").textContent = money(totals.total);
+    updateCreditStatus(totals.total);
   };
   const addLine = () => {
     const row = document.createElement("tr");
@@ -138,6 +166,8 @@ function editInvoice() {
   document.getElementById("addInvoiceLine").addEventListener("click", addLine);
   form.elements.discountRate.addEventListener("input", update);
   form.elements.taxRate.addEventListener("input", update);
+  form.elements.status.addEventListener("change", update);
+  form.elements.customer.addEventListener("input", update);
   form.elements.customer.addEventListener("change", () => {
     const customer = DB.customers.find((item) => item.name.trim().toLowerCase() === form.elements.customer.value.trim().toLowerCase());
     if (customer) {
@@ -147,6 +177,7 @@ function editInvoice() {
       form.elements.customerEmail.value = "";
       form.elements.customerPhone.value = "";
     }
+    update();
   });
   addLine();
 
@@ -176,6 +207,10 @@ function editInvoice() {
     if (!Number.isSafeInteger(Math.round(totals.itemsTotal * 100)) || !Number.isSafeInteger(Math.round(totals.total * 100))) {
       toast("Invoice total is outside the supported range.", "error");
       return;
+    }
+    if (data.status === "Sent") {
+      const error = invoiceCreditError(customer, totals.total);
+      if (error) { toast(error, "error"); return; }
     }
     let quantities;
     if (data.status !== "Draft") {

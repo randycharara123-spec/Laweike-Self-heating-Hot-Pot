@@ -156,10 +156,20 @@ function validateDB(value) {
       id: text(c, "id"), number: text(c, "number"), customer: text(c, "customer"),
       date: text(c, "date"), amount: number(c, "amount"), reason: text(c, "reason", false)
     })),
-    customers: records("customers", (c) => ({
-      id: text(c, "id"), name: text(c, "name"), email: text(c, "email", false),
-      phone: text(c, "phone", false), balance: number(c, "balance", { required: false })
-    })),
+    customers: records("customers", (c) => {
+      const customerType = c.customerType == null ? "" : c.customerType;
+      if (!["", "Wholesale", "Retail"].includes(customerType)) throw new Error(`Invalid customer type in ${c.id || "backup"}.`);
+      if (c.allowCredit != null && typeof c.allowCredit !== "boolean") throw new Error(`Invalid allow credit value in ${c.id || "backup"}.`);
+      const creditLimit = c.creditLimit == null ? null : number(c, "creditLimit");
+      if (creditLimit !== null && (!Number.isSafeInteger(Math.round(creditLimit * 100)) ||
+          Math.abs(creditLimit * 100 - Math.round(creditLimit * 100)) > 1e-7)) throw new Error(`Invalid credit limit in ${c.id || "backup"}.`);
+      return {
+        id: text(c, "id"), name: text(c, "name"), email: text(c, "email", false),
+        phone: text(c, "phone", false), balance: number(c, "balance", { required: false }),
+        customerType, creditLimit,
+        allowCredit: c.allowCredit == null ? null : c.allowCredit
+      };
+    }),
     transactions: (value.transactions || []).map((t) => {
       if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error('Invalid record in "transactions".');
       if (!TRANSACTION_TYPES.includes(t.type)) throw new Error(`Invalid transaction type in ${t.id || "backup"}.`);
