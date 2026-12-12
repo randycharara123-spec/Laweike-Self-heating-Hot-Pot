@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-test("dashboard shows five newest invoices and exposes metric details without a low-stock panel", () => {
+test("dashboard exposes metric details without recent invoices or a low-stock panel", () => {
   const context = vm.createContext({
     console, localStorage: { getItem() { return null; } },
     document: { addEventListener() {}, querySelectorAll() { return []; } },
@@ -31,8 +31,7 @@ test("dashboard shows five newest invoices and exposes metric details without a 
   let modal;
   context.openModal = (title, body) => { modal = { title, body }; };
   context.renderDashboard(container, 2024);
-  const invoices = container.innerHTML.match(/<h2 data-i18n="Recent invoices">[\s\S]*?<\/tbody>/)[0];
-  assert.deepEqual([...invoices.matchAll(/INV-(\d\d)/g)].map((match) => match[1]), ["06", "05", "04", "03", "02"]);
+  assert.doesNotMatch(container.innerHTML, /data-i18n="Recent invoices"|INV-\d\d/);
   assert.doesNotMatch(container.innerHTML, /data-i18n="Low stock"|data-edit-product=/);
   assert.doesNotMatch(container.innerHTML, /data-dashboard-detail="(?:outstanding|drafts)"/);
   assert.equal((container.innerHTML.match(/class="card dashboard-card"/g) || []).length, 5);

@@ -46,8 +46,6 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
   const archive=DB.annualArchives.find((entry)=>entry.year===selectedYear);
   const months=archive ? archive.months : getMonthlyPerformance(selectedYear);
   const max=Math.max(1, ...months.flatMap((month)=>[Math.abs(month.sales), Math.abs(month.profit)]));
-  const recent=DB.invoices.map((invoice, index)=>({invoice,index}))
-    .sort((a,b)=>b.invoice.date.localeCompare(a.invoice.date)||b.index-a.index).slice(0,5);
   const annualRows=DB.annualArchives.slice().sort((a,b)=>b.year-a.year).map((entry)=>{
     const sales=entry.months.reduce((sum,month)=>sum+month.sales,0);
     const profit=entry.months.reduce((sum,month)=>sum+month.profit,0);
@@ -61,8 +59,6 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
       <button type="button" class="card dashboard-card" data-dashboard-detail="cost"><span class="card-label" data-i18n="Cost of goods sold">Cost of goods sold</span><span class="card-value">${money(financials.costOfGoods)}</span></button>
       <button type="button" class="card dashboard-card" data-dashboard-detail="profit"><span class="card-label" data-i18n="Net profit (estimated)">Net profit (estimated)</span><span class="card-value ${financials.profit>=0?"positive":"negative"}">${money(financials.profit)}</span></button>
     </div>
-    <div class="panel"><div class="panel-header"><h2 data-i18n="Recent invoices">Recent invoices</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Number">Number</th><th data-i18n="Customer">Customer</th><th data-i18n="Date">Date</th><th class="text-right" data-i18n="Total">Total</th></tr></thead><tbody>
-      ${recent.map(({invoice:i})=>`<tr><td>${escapeHTML(i.number)}</td><td>${escapeHTML(i.customer)}</td><td>${formatDate(i.date)}</td><td class="text-right">${money(i.total)}</td></tr>`).join("")||`<tr><td colspan="4" class="empty" data-i18n="No invoices yet">No invoices yet</td></tr>`}</tbody></table></div></div></div>
     <div class="panel"><div class="panel-header"><h2 data-i18n="Monthly sales and profit">Monthly sales and profit</h2></div><div class="panel-body">
       <div class="dashboard-controls"><label for="performanceYear" data-i18n="Year">Year</label>
       <select id="performanceYear">${[...years].sort((a,b)=>b-a).map((year)=>`<option value="${year}" ${year===selectedYear?"selected":""}>${year}</option>`).join("")}</select>
