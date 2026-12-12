@@ -308,5 +308,9 @@
   "Enter a message.": "Enter a message.",
   "Could not save the message in this browser.": "Could not save the message in this browser.",
   "Could not load local chat. Messages were not changed.": "Could not load local chat. Messages were not changed.",
-  "Net profit (estimated)": "Net profit (estimated)"
+  "Net profit (estimated)": "Net profit (estimated)",
+  "Privacy Policy": "Privacy Policy",
+  "Terms of Service": "Terms of Service",
+  "Support": "Support",
+  "White Paper": "White Paper"
 }

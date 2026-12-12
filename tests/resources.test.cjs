@@ -10,15 +10,18 @@ test("information links work before and after sign-in and lead back to the app",
     fs.readFileSync(path.join(root, "js/auth.js"), "utf8"),
     fs.readFileSync(path.join(root, "index.html"), "utf8")
   ];
-  for (const [file, label] of [
-    ["privacy.html", "Privacy Policy"],
-    ["terms.html", "Terms of Service"],
-    ["support.html", "Support"],
-    ["white-paper.html", "White Paper"]
+  const icons = fs.readFileSync(path.join(root, "resource-icons.svg"), "utf8");
+  for (const [file, label, icon] of [
+    ["privacy.html", "Privacy Policy", "privacy"],
+    ["terms.html", "Terms of Service", "terms"],
+    ["support.html", "Support", "support"],
+    ["white-paper.html", "White Paper", "white-paper"]
   ]) {
     for (const source of entryPoints) {
-      assert.ok(source.includes(`href="docs/${file}">${label}</a>`), `${label} link missing`);
+      assert.ok(source.includes(`href="docs/${file}" aria-label="${label}" title="${label}"`), `${label} link missing`);
+      assert.ok(source.includes(`href="resource-icons.svg#${icon}"`), `${label} icon missing`);
     }
+    assert.ok(icons.includes(`id="${icon}"`), `${label} icon not defined`);
     const page = fs.readFileSync(path.join(root, "docs", file), "utf8");
     assert.match(page, /<main class="document-page">/);
     assert.match(page, /href="\.\.\/index\.html"/);

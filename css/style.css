@@ -188,6 +188,9 @@ textarea { min-height: 90px; resize: vertical; }
 .auth-card form { display: grid; gap: 12px; margin-top: 18px; }
 .resource-links { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
 .resource-links a, .document-page a { color: var(--primary-dark); }
+.resource-links a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; }
+.resource-links a:hover { background: var(--bg-soft); }
+.resource-links svg { width: 22px; height: 22px; }
 [data-theme="dark"] .resource-links a { color: #a5b4fc; }
 .resource-links a:focus-visible, .document-page a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .auth-card .resource-links { margin-top: 20px; }
