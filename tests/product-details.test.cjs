@@ -96,7 +96,7 @@ test("product prices and pack details save while legacy fields remain intact", (
   assert.match(body, /name="supplier"[^>]*value="Independent Supplier"/);
   assert.match(body, /value="001234"/);
   assert.match(body, /name="retailPrice"[^>]*value="5.75"/);
-  vm.runInContext("DB.products.at(-1).stock = 19", context);
+  vm.runInContext("DB.products.at(-1).stock = 19; DB.products.at(-1).stockByLocation.Store = 19", context);
   form.data.priceA = "2.75";
   form.data.priceB = "";
   saveButton.click();
@@ -170,13 +170,16 @@ test("barcode lookup offers exact matches without replacing the form until confi
 test("warehouse excludes products without a reorder level and labels quantities as pieces", () => {
   const action = { addEventListener() {} };
   const context = vm.createContext({
-    console, document: { addEventListener() {}, getElementById() { return action; } },
+    console, document: { addEventListener() {}, getElementById(id) {
+      return elements[id] ||= { value: id === "stockType" ? "Stock in" : "Store", classList: { toggle() {} }, addEventListener() {} };
+    } },
     localStorage: { getItem() { return null; } }
   });
+  const elements = {};
   for (const file of ["storage.js", "warehouse.js"]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", file), "utf8"), context);
   }
-  vm.runInContext("DB.products[0].stock=0; DB.products[0].reorder=null; DB.products[1].stock=0; DB.products[1].reorder=0; DB.products[2].stock=4; DB.products[2].reorder=1", context);
+  vm.runInContext("DB.products[0].stock=0; DB.products[0].stockByLocation.Store=0; DB.products[0].reorder=null; DB.products[1].stock=0; DB.products[1].stockByLocation.Store=0; DB.products[1].reorder=0; DB.products[2].stock=4; DB.products[2].stockByLocation.Store=4; DB.products[2].reorder=1", context);
   const container = {};
   context.renderWarehouse(container);
   assert.match(container.innerHTML, /data-i18n="Low stock">Low stock<\/div><div class="card-value negative">1<\/div>/);
@@ -186,5 +189,7 @@ test("warehouse excludes products without a reorder level and labels quantities 
   let modal;
   context.openModal = (title, body) => { modal = body; };
   context.showStockMove();
+  assert.match(modal, /Receiving location|stockLocation/);
+  assert.match(modal, /Destination location/);
   assert.match(modal, /Quantity \(pieces\)/);
 });

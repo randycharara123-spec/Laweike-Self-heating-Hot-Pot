@@ -13,7 +13,7 @@ function renderProducts(container) {
           <p id="searchBarcodeStatus" class="muted" role="status" data-i18n-live></p>
           <button type="button" class="btn btn-secondary btn-sm" id="stopSearchBarcodeScanner" data-i18n="Close scanner">Close scanner</button>
         </div>
-        <div class="table-wrap"><table><thead><tr><th data-i18n="Name">Name</th><th data-i18n="Barcode">Barcode</th><th data-i18n="Category">Category</th><th data-i18n="Location">Location</th><th class="text-right" data-i18n="Cost">Cost</th><th class="text-right" data-i18n="Price">Price</th><th class="text-right" data-i18n="Stock">Stock</th><th></th></tr></thead>
+        <div class="table-wrap"><table><thead><tr><th data-i18n="Name">Name</th><th data-i18n="Barcode">Barcode</th><th data-i18n="Category">Category</th><th data-i18n="Default location">Default location</th><th class="text-right" data-i18n="Cost">Cost</th><th class="text-right" data-i18n="Price">Price</th><th class="text-right" data-i18n="Store stock">Store stock</th><th class="text-right" data-i18n="Warehouse stock">Warehouse stock</th><th class="text-right" data-i18n="Total stock">Total stock</th><th></th></tr></thead>
         <tbody id="productRows">${productRows()}</tbody></table></div>
       </div>
     </div>`;
@@ -29,10 +29,10 @@ function productRows(query = "") {
   return items.map((p) => `
     <tr><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.barcode || "")}</td><td>${escapeHTML(p.category)}</td><td data-i18n="${escapeHTML(p.location || "Unassigned")}">${escapeHTML(p.location || "Unassigned")}</td>
     <td class="text-right">${money(p.cost)}</td><td class="text-right">${money(p.price)}</td>
-    <td class="text-right">${p.stock}</td><td class="text-right">
+    <td class="text-right">${p.stockByLocation?.Store ?? p.stock}</td><td class="text-right">${p.stockByLocation?.Warehouse ?? 0}</td><td class="text-right">${p.stock}</td><td class="text-right">
       <button class="btn btn-secondary btn-sm" data-edit-product="${escapeHTML(p.id)}" data-i18n="Edit">Edit</button>
       <button class="btn btn-danger btn-sm" data-delete-product="${escapeHTML(p.id)}" data-i18n="Delete">Delete</button>
-    </td></tr>`).join("") || `<tr><td colspan="8" class="empty" data-i18n="No products found">No products found</td></tr>`;
+    </td></tr>`).join("") || `<tr><td colspan="10" class="empty" data-i18n="No products found">No products found</td></tr>`;
 }
 document.addEventListener("click", (event) => {
   const edit = event.target.closest("[data-edit-product]");
@@ -47,7 +47,7 @@ document.addEventListener("click", (event) => {
   }
 });
 function editProduct(product) {
-  const p = product || { name: "", cost: 0, price: 0, stock: 0, reorder: null };
+  const p = product || { name: "", cost: 0, price: 0, stock: 0, stockByLocation: { Store: 0, Warehouse: 0 }, reorder: null };
   openModal(product ? "Edit product" : "Add product", `
     <form id="productForm" class="form-grid">
       <div class="field"><label data-i18n="Name">Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
@@ -64,10 +64,11 @@ function editProduct(product) {
         <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner" data-i18n="Close scanner">Close scanner</button></div>
       </div>
       <div class="field"><label for="productSupplier" data-i18n="Supplier">Supplier</label><input id="productSupplier" name="supplier" list="productSuppliers" value="${escapeHTML(p.supplier || DB.customers.find((customer) => customer.id === p.customerId)?.name || "")}"><datalist id="productSuppliers">${DB.customers.map((customer) => `<option value="${escapeHTML(customer.name)}"></option>`).join("")}</datalist></div>
-      <div class="field"><label for="productLocation" data-i18n="Location">Location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
+      <div class="field"><label for="productLocation" data-i18n="Default location">Default location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
         <option value="" ${p.location ? "disabled" : "selected"} data-i18n="${product && !p.location ? "Unassigned" : "Select location"}">${product && !p.location ? "Unassigned" : "Select location"}</option>
         ${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" ${p.location === location ? "selected" : ""} data-i18n="${location}">${location}</option>`).join("")}
       </select></div>
+      <p class="muted field full" data-i18n="Changing a product default location does not move stock.">Changing a product default location does not move stock.</p>
       <div class="field"><label for="productRetailPrice" data-i18n="Retail price per piece">Retail price per piece</label><input id="productRetailPrice" name="retailPrice" type="number" min="0" step=".01" value="${p.retailPrice ?? p.price}" required></div>
       <div class="field"><label for="productPriceA" data-i18n="Price A">Price A</label><input id="productPriceA" name="priceA" type="number" min="0" step=".01" value="${p.priceA ?? ""}"></div>
       <div class="field"><label for="productPriceB" data-i18n="Price B">Price B</label><input id="productPriceB" name="priceB" type="number" min="0" step=".01" value="${p.priceB ?? ""}"></div>
@@ -154,7 +155,7 @@ function editProduct(product) {
     const previous = DB;
     DB = { ...DB, products: product
       ? DB.products.map((item) => item.id === product.id ? { ...item, ...data } : item)
-      : [...DB.products, { id: uid("P"), ...data }] };
+      : [...DB.products, { id: uid("P"), ...data, stock: 0, stockByLocation: { Store: 0, Warehouse: 0 } }] };
     try {
       saveDB();
     } catch (error) {

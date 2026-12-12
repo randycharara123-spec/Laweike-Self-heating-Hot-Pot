@@ -30,6 +30,7 @@ function renderUtilities(container) {
       <div class="form-grid">
         <div class="field"><label for="purchaseInvoiceNumber" data-i18n="Invoice number">Invoice number</label><input id="purchaseInvoiceNumber" name="invoiceNumber" required></div>
         <div class="field"><label for="purchaseDate" data-i18n="Date">Date</label><input id="purchaseDate" name="date" type="date" value="${now()}" required></div>
+        <div class="field"><label for="purchaseLocation" data-i18n="Receiving location">Receiving location</label><select id="purchaseLocation" name="location" required>${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" data-i18n="${location}">${location}</option>`).join("")}</select></div>
       </div>
       <div class="table-wrap purchase-items"><table><thead><tr>
         <th data-i18n="Product">Product</th><th data-i18n="Quantity (packs)">Quantity (packs)</th>
@@ -96,7 +97,7 @@ function renderUtilities(container) {
       }));
       const previous = JSON.parse(JSON.stringify(DB));
       try {
-        recordPurchaseInvoice(data.invoiceNumber, data.date, lines);
+        recordPurchaseInvoice(data.invoiceNumber, data.date, lines, data.location);
         saveDB();
       } catch (error) {
         DB = previous;
@@ -193,9 +194,10 @@ function purchaseLineHTML() {
   </tr>`;
 }
 
-function recordPurchaseInvoice(invoiceNumber, date, lines) {
+function recordPurchaseInvoice(invoiceNumber, date, lines, location = "Store") {
   if (!invoiceNumber || !invoiceNumber.trim()) throw new Error("Invoice number is required.");
   if (!date) throw new Error("Date is required.");
+  if (!PRODUCT_LOCATIONS.includes(location)) throw new Error("Choose a valid receiving location.");
   if (!Array.isArray(lines) || !lines.length) throw new Error("A purchase needs at least one item.");
   let totalCents = 0;
   const stockByProduct = new Map();
@@ -213,15 +215,16 @@ function recordPurchaseInvoice(invoiceNumber, date, lines) {
         !Number.isSafeInteger(totalCents + lineCents)) throw new Error("The purchase is outside the supported range.");
     totalCents += lineCents;
     const stock = (stockByProduct.get(product.id) || 0) + pieces;
-    if (!Number.isSafeInteger(stock) || !Number.isSafeInteger(product.stock + stock)) throw new Error("The resulting stock level is outside the supported range.");
+    if (!Number.isSafeInteger(stock) || !Number.isSafeInteger(product.stock + stock) ||
+        !Number.isSafeInteger(product.stockByLocation[location] + stock)) throw new Error("The resulting stock level is outside the supported range.");
     stockByProduct.set(product.id, stock);
-    return { productId: product.id, name: product.name, quantity: line.quantity, packSize: line.packSize, unitPrice: line.unitPrice };
+    return { productId: product.id, name: product.name, quantity: line.quantity, packSize: line.packSize, unitPrice: line.unitPrice, location };
   });
   for (const [productId, quantity] of stockByProduct) {
-    recordStockMovement(DB.products.find((product) => product.id === productId), "Purchase", quantity, date);
+    recordStockMovement(DB.products.find((product) => product.id === productId), "Purchase", quantity, date, location);
   }
   DB.transactions.push({ id: uid("TX"), date, type: "Purchase", amount: totalCents / 100,
-    note: "", invoiceNumber: invoiceNumber.trim(), items });
+    note: "", invoiceNumber: invoiceNumber.trim(), location, items });
 }
 
 let invoiceOCRPromise;
@@ -306,7 +309,7 @@ function inferExpenseCategory(text) {
   return "Other";
 }
 
-function recordPurchase(product, quantity, unitCost, date = now()) {
+function recordPurchase(product, quantity, unitCost, date = now(), location = "Store") {
   if (!product || !DB.products.some((item) => item.id === product.id)) throw new Error("Choose a valid product.");
   if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error("Quantity must be a valid whole number.");
   if (!Number.isFinite(unitCost) || unitCost <= 0 ||
@@ -316,9 +319,9 @@ function recordPurchase(product, quantity, unitCost, date = now()) {
   }
   const totalCents = Math.round(unitCost * 100) * quantity;
   if (!Number.isSafeInteger(totalCents)) throw new Error("The purchase total is outside the supported range.");
-  recordStockMovement(product, "Purchase", quantity, date);
+  recordStockMovement(product, "Purchase", quantity, date, location);
   DB.transactions.push({
     id: uid("TX"), date, type: "Purchase", amount: totalCents / 100,
-    note: product.name, productId: product.id, quantity
+    note: product.name, productId: product.id, quantity, location
   });
 }

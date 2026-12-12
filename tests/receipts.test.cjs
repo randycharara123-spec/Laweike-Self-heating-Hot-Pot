@@ -115,6 +115,19 @@ test("walk-in cash sales from scans and manual product selection persist in the 
   assert.throws(() => f.context.validateDB(invalid), /customer/i);
 });
 
+test("cash sales choose and deduct stock from the selected product location", () => {
+  const f = setup();
+  vm.runInContext(`DB.products[0].location = "Warehouse";
+    DB.products[0].stockByLocation = { Store: 0, Warehouse: 42 };`, f.context);
+  f.scan("00123");
+  assert.match(f.element("receiptItems").innerHTML, /class="receipt-location"[\s\S]*?Warehouse \(42\)/);
+  f.submit();
+  assert.equal(f.saved.receipts[0].items[0].location, "Warehouse");
+  assert.equal(f.saved.stockMoves[0].location, "Warehouse");
+  assert.equal(f.saved.products[0].stock, 41);
+  assert.deepEqual(f.saved.products[0].stockByLocation, { Store: 0, Warehouse: 41 });
+});
+
 test("credit sales require a customer and manual product selections must be valid", () => {
   const f = setup();
   f.element("receiptProduct").value = "missing";
@@ -138,11 +151,11 @@ test("credit sale increases the customer balance and enforces credit and stock l
   vm.runInContext("DB.customers[0].allowCredit = true; DB.customers[0].creditLimit = 23", f.context);
   f.submit();
   assert.match(f.messages.at(-1), /credit limit/);
-  vm.runInContext("DB.customers[0].creditLimit = 100; DB.products[0].stock = 0", f.context);
+  vm.runInContext("DB.customers[0].creditLimit = 100; DB.products[0].stock = 0; DB.products[0].stockByLocation.Store = 0", f.context);
   f.submit();
   assert.match(f.messages.at(-1), /available stock/);
   assert.equal(vm.runInContext("DB.receipts.length", f.context), 0);
-  vm.runInContext("DB.products[0].stock = 42", f.context);
+  vm.runInContext("DB.products[0].stock = 42; DB.products[0].stockByLocation.Store = 42", f.context);
   f.submit();
   const receipt = f.saved.receipts[0];
   assert.equal(f.context.getCustomerBalance(receipt.customer), 24);
