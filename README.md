@@ -38,6 +38,13 @@ be inaccurate, including financial terms. Some text may fall back to English. Ch
 important information against English.
 The interface uses the bundled MIT-licensed i18next 25.8.18 library.
 
+## Customers
+
+Customer IDs are generated automatically. Customer records can include a location,
+wholesale or retail type, credit limit, and credit permission. Deletion requires
+confirmation and is blocked for customers with linked invoices, quotations, credit
+notes, or receipts so their history remains accessible.
+
 ## Information and support
 
 The sign-in screen and sidebar below Log Out link to the Privacy Policy, Terms of Service,

@@ -18,11 +18,13 @@ function createContext() {
 test("customer credit settings survive backups and old records remain unconfigured", () => {
   const context = createContext();
   const db = context.sampleDB();
-  Object.assign(db.customers[0], { customerType: "Wholesale", creditLimit: 125.5, allowCredit: true });
+  Object.assign(db.customers[0], { customerType: "Wholesale", creditLimit: 125.5, allowCredit: true, location: "Downtown" });
   const restored = context.validateDB(JSON.parse(JSON.stringify(context.validateDB(db))));
   assert.equal(restored.customers[0].customerType, "Wholesale");
   assert.equal(restored.customers[0].creditLimit, 125.5);
   assert.equal(restored.customers[0].allowCredit, true);
+  assert.equal(restored.customers[0].location, "Downtown");
+  assert.equal(restored.customers[1].location, "");
   assert.equal(restored.customers[1].creditLimit, null);
   assert.equal(restored.customers[1].allowCredit, null);
   assert.equal(restored.customers[1].email, db.customers[1].email);
@@ -41,7 +43,7 @@ test("customer form saves and edits credit fields while preserving existing emai
   const save = { addEventListener(type, handler) { this[type] = handler; } };
   const edit = { dataset: {}, addEventListener(type, handler) { this[type] = handler; } };
   const form = {
-    data: { name: " New Customer ", phone: " 555-1234 ", customerType: "Wholesale", creditLimit: "125.50" },
+    data: { name: " New Customer ", phone: " 555-1234 ", location: " Downtown ", customerType: "Wholesale", creditLimit: "125.50" },
     elements: { allowCredit: { checked: true } },
     reportValidity() { return true; }
   };
@@ -62,9 +64,14 @@ test("customer form saves and edits credit fields while preserving existing emai
   assert.match(modalBody, /name="customerType"/);
   assert.match(modalBody, /name="creditLimit"/);
   assert.match(modalBody, /name="allowCredit" type="checkbox" role="switch"/);
+  const generatedId = modalBody.match(/id="customerId" value="([^"]+)" readonly/)[1];
+  assert.match(generatedId, /^C-/);
+  assert.match(modalBody, /name="location"/);
   save.click();
   const created = persisted.customers.at(-1);
   assert.equal(created.name, "New Customer");
+  assert.equal(created.id, generatedId);
+  assert.equal(created.location, "Downtown");
   assert.equal(created.phone, "555-1234");
   assert.equal(created.customerType, "Wholesale");
   assert.equal(created.creditLimit, 125.5);
@@ -73,13 +80,62 @@ test("customer form saves and edits credit fields while preserving existing emai
   context.renderAccounts(container);
   edit.click();
   assert.match(modalBody, /orders@greenmarket\.example/);
-  form.data = { name: "Green Market", phone: "555-0101", email: "orders@greenmarket.example", customerType: "Retail", creditLimit: "0" };
+  assert.match(modalBody, new RegExp(`id="customerId" value="${edit.dataset.editCustomer}" readonly`));
+  form.data = { name: "Green Market", phone: "555-0101", location: "Warehouse", email: "orders@greenmarket.example", customerType: "Retail", creditLimit: "0" };
   form.elements.allowCredit.checked = false;
   save.click();
   assert.equal(persisted.customers[0].email, "orders@greenmarket.example");
   assert.equal(persisted.customers[0].customerType, "Retail");
   assert.equal(persisted.customers[0].creditLimit, 0);
   assert.equal(persisted.customers[0].allowCredit, false);
+  assert.equal(persisted.customers[0].location, "Warehouse");
+});
+
+test("customer deletion protects linked records and rolls back failed saves", () => {
+  const context = createContext();
+  const remove = { dataset: {}, addEventListener(type, handler) { this[type] = handler; } };
+  const search = { addEventListener() {} };
+  context.document.getElementById = () => ({ addEventListener() {} });
+  const messages = [];
+  context.toast = (message) => messages.push(message);
+  context.uiTranslate = (key, values) => key.replace("{{name}}", values.name);
+  context.navigate = () => {};
+  let confirms = 0;
+  let confirmed = false;
+  context.confirm = () => { confirms++; return confirmed; };
+  const container = {
+    innerHTML: "",
+    querySelector() { return search; },
+    querySelectorAll(selector) { return selector === "[data-delete-customer]" ? [remove] : []; }
+  };
+  remove.dataset.deleteCustomer = vm.runInContext("DB.customers[0].id", context);
+  context.renderAccounts(container);
+  assert.match(container.innerHTML, /class="btn btn-danger btn-sm" data-delete-customer=/);
+  remove.click();
+  assert.match(messages.pop(), /linked records/);
+  assert.equal(confirms, 0);
+  vm.runInContext("DB.invoices = []", context);
+  for (const collection of ["quotations", "creditNotes", "receipts"]) {
+    vm.runInContext(`DB.${collection}.push({customer: " GREEN MARKET "})`, context);
+    remove.click();
+    assert.match(messages.pop(), /linked records/);
+    vm.runInContext(`DB.${collection} = []`, context);
+  }
+  remove.click();
+  assert.equal(vm.runInContext("DB.customers.length", context), 2);
+  assert.equal(confirms, 1);
+  confirmed = true;
+  context.console = { error() {} };
+  context.localStorage.setItem = () => { throw new Error("storage unavailable"); };
+  remove.click();
+  assert.equal(vm.runInContext("DB.customers.length", context), 2);
+  assert.match(messages.pop(), /storage unavailable/);
+  let saved;
+  context.localStorage.setItem = (key, value) => { saved = JSON.parse(value); };
+  remove.click();
+  assert.equal(saved.customers.length, 1);
+  assert.equal(saved.customers[0].name, "City Corner");
+  assert.equal(messages.pop(), "Customer deleted");
 });
 
 test("credit checks include existing balances and allow the exact limit", () => {
