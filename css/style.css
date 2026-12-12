@@ -125,6 +125,9 @@ button, input, select, textarea { font: inherit; }
 .expense-header { justify-content: space-between; flex-wrap: wrap; }
 .expense-header h2 { min-width: 0; overflow-wrap: anywhere; }
 .expense-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.purchase-items { margin: 16px 0; }
+.purchase-items table { min-width: 700px; }
+.purchase-items input, .purchase-items select { min-width: 95px; }
 .compact-action { flex: 0 0 auto; white-space: nowrap; }
 .panel-body { padding: 16px; }
 .table-wrap { overflow-x: auto; }
