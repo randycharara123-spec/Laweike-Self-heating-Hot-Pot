@@ -12,14 +12,15 @@ function dashboardDetail(type) {
   const details = {
     sales: { title: "Net Sales", rows: [
       ...paid.map((i)=>[i.date, i.number, i.total-(i.taxAmount||0)]),
+      ...DB.receipts.filter((r)=>r.kind==="sale" && r.paymentMethod==="Cash").map((r)=>[r.date, r.number, r.amount]),
       ...DB.creditNotes.map((c)=>[c.date, c.number, -c.amount])
     ] },
     stock: { title: "Stock value", rows: DB.products.map((p)=>["", p.name, p.stock*p.cost]) },
     expenses: { title: "Expenses", rows: DB.expenses.map((e)=>[e.date, e.description, e.amount]) },
-    cost: { title: "Cost of goods sold", rows: paid.flatMap((invoice)=>invoice.items.map((item)=>{
+    cost: { title: "Cost of goods sold", rows: [...paid.flatMap((invoice)=>invoice.items.map((item)=>{
       const product=DB.products.find((p)=>p.id===item.productId||p.name===item.name);
       return [invoice.date, `${invoice.number} — ${item.name}`, (item.cost ?? product?.cost ?? 0)*item.qty];
-    })) },
+    })), ...DB.receipts.filter((r)=>r.kind==="sale" && r.paymentMethod==="Cash").flatMap((receipt)=>receipt.items.map((item)=>[receipt.date, `${receipt.number} — ${item.name}`, item.cost*item.qty]))] },
     profit: { title: "Net profit (estimated)", rows: [
       ["", "Paid sales, net of credits", financials.sales],
       ["", "Cost of goods sold", -financials.costOfGoods],
@@ -37,7 +38,7 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
   const stockValue=DB.products.reduce((sum,p)=>sum+p.stock*p.cost,0);
   const currentYear=new Date().getFullYear();
   const years=new Set([currentYear, currentYear-1, ...DB.annualArchives.map((archive)=>archive.year)]);
-  for (const record of [...DB.invoices, ...DB.expenses, ...DB.creditNotes]) {
+  for (const record of [...DB.invoices, ...DB.receipts, ...DB.expenses, ...DB.creditNotes]) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(record.date)) {
       const year=Number(record.date.slice(0,4));
       if (year>0 && year<=currentYear) years.add(year);

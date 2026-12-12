@@ -1,4 +1,10 @@
 {
+  "Actions": "Actions",
+  "Add": "Add",
+  "Cash is paid in full. Credit increases the customer's balance and requires an approved credit limit.": "Cash is paid in full. Credit increases the customer's balance and requires an approved credit limit.",
+  "Record account payment": "Record account payment",
+  "Select customer": "Select customer",
+  "WhatsApp": "WhatsApp",
   "Accounts": "Accounts",
   "Add a product before creating an invoice.": "Add a product before creating an invoice.",
   "Add a product before recording stock.": "Add a product before recording stock.",

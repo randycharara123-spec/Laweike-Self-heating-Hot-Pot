@@ -1,4 +1,4 @@
-function setupProductBarcodeScanner(form, search = false) {
+function setupProductBarcodeScanner(form, search = false, onScan = null) {
   const panel = form.querySelector(search ? "#searchBarcodeScanner" : "#barcodeScanner");
   const video = form.querySelector(search ? "#searchBarcodeVideo" : "#barcodeVideo");
   const status = form.querySelector(search ? "#searchBarcodeStatus" : "#barcodeStatus");
@@ -71,6 +71,7 @@ function setupProductBarcodeScanner(form, search = false) {
             barcode.value = value.rawValue.trim();
             barcode.dispatchEvent(new Event("input", { bubbles: true }));
             stop();
+            if (onScan) onScan(barcode.value);
             barcode.focus();
             return;
           }

@@ -5,4 +5,7 @@
   .content { padding: 0; }
   .panel, .card { box-shadow: none; break-inside: avoid; }
   table { font-size: 12px; }
+  body.printing-receipt .app { display: block; }
+  body.printing-receipt #content > :not(.receipt-print) { display: none !important; }
+  body.printing-receipt .receipt-print { display: block; width: 72mm; max-width: 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 10pt/1.35 monospace; }
 }
