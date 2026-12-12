@@ -236,6 +236,7 @@ textarea { min-height: 90px; resize: vertical; }
   .nav-item span, .nav-toggle span { display: block; overflow-wrap: anywhere; }
   .sidebar-footer .btn span { display: inline; }
   .sidebar-footer .btn { min-height: 42px; padding: 4px 2px; font-size: 9px; line-height: 1.15; white-space: normal; }
+  .sidebar-footer .resource-links { display: flex; flex-flow: row nowrap; }
   .topbar { height: auto; min-height: 64px; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
   .topbar-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
   .content { padding: 16px; }
