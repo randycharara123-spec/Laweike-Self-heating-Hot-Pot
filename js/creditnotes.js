@@ -1,22 +1,234 @@
 function renderCreditNotes(container) {
   document.getElementById("topbarActions").innerHTML = `<button class="btn" id="addCreditBtn" data-i18n="New credit note">New credit note</button>`;
-  document.getElementById("addCreditBtn").addEventListener("click", () => {
-    openModal("New credit note", `
-      <form id="creditForm" class="form-grid">
-        <div class="field"><label data-i18n="Customer">Customer</label><input name="customer" required></div>
-        <div class="field"><label data-i18n="Date">Date</label><input name="date" type="date" value="${now()}" required></div>
-        <div class="field full"><label data-i18n="Amount">Amount</label><input name="amount" type="number" min=".01" step=".01" required></div>
-        <div class="field full"><label data-i18n="Reason">Reason</label><textarea name="reason"></textarea></div>
-      </form>`, `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCreditBtn" data-i18n="Save">Save</button>`);
-    document.getElementById("saveCreditBtn").addEventListener("click", () => {
-      const form=document.getElementById("creditForm"); if(!form.reportValidity())return;
-      const data=Object.fromEntries(new FormData(form));
-      data.customer=data.customer.trim();data.reason=data.reason.trim();data.amount=Number(data.amount);
-      if(!data.customer){toast("Customer name is required.","error");return;}
-      DB.creditNotes.push({id:uid("CN"),number:nextDocumentNumber("CN",DB.creditNotes),...data});
-      saveDB();closeModal();navigate("creditnotes");toast("Credit note saved","success");
+  document.getElementById("addCreditBtn").addEventListener("click", editCreditNote);
+  container.innerHTML = `<div class="panel"><div class="panel-header"><h2 data-i18n="Credit notes">Credit notes</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Number">Number</th><th data-i18n="Customer">Customer</th><th data-i18n="Date">Date</th><th data-i18n="Reason">Reason</th><th class="text-right" data-i18n="Amount">Amount</th><th></th></tr></thead><tbody>
+  ${DB.creditNotes.slice().reverse().map((c) => `<tr><td>${escapeHTML(c.number)}</td><td>${escapeHTML(c.customer)}</td><td>${formatDate(c.date)}</td><td>${escapeHTML(c.reason)}</td><td class="text-right">${money(c.amount)}</td><td>${c.items ? `<button class="btn btn-secondary btn-sm" data-credit-details="${escapeHTML(c.id)}" data-i18n="View">View</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="empty" data-i18n="No credit notes yet">No credit notes yet</td></tr>`}</tbody></table></div></div></div>`;
+  container.querySelectorAll("[data-credit-details]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const note = DB.creditNotes.find((item) => item.id === button.dataset.creditDetails);
+      if (!note || !note.items) { toast("Credit note not found.", "error"); return; }
+      const invoice = note.invoiceId && DB.invoices.find((item) => item.id === note.invoiceId);
+      openModal(note.number, `<p>${escapeHTML(note.customer)}${invoice ? ` — ${escapeHTML(invoice.number)}` : ""}</p>
+        <div class="table-wrap"><table><thead><tr><th data-i18n="Description">Description</th><th data-i18n="Quantity">Quantity</th><th data-i18n="Price">Price</th><th data-i18n="Total">Total</th></tr></thead><tbody>
+        ${note.items.map((item) => `<tr><td>${escapeHTML(item.name)}</td><td>${item.qty}</td><td>${money(item.price)}</td><td>${money(item.qty * item.price)}</td></tr>`).join("")}</tbody></table></div>
+        <p><span data-i18n="Discount (%)">Discount (%)</span>: ${note.discountRate}% · <span data-i18n="Tax (%)">Tax (%)</span>: ${note.taxRate}%</p>
+        <p><strong data-i18n="Total">Total</strong>: ${money(note.amount)}</p>`,
+      `<button class="btn btn-secondary" data-close-modal data-i18n="Close">Close</button>`);
     });
   });
-  container.innerHTML=`<div class="panel"><div class="panel-header"><h2 data-i18n="Credit notes">Credit notes</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Number">Number</th><th data-i18n="Customer">Customer</th><th data-i18n="Date">Date</th><th data-i18n="Reason">Reason</th><th class="text-right" data-i18n="Amount">Amount</th></tr></thead><tbody>
-  ${DB.creditNotes.slice().reverse().map((c)=>`<tr><td>${escapeHTML(c.number)}</td><td>${escapeHTML(c.customer)}</td><td>${formatDate(c.date)}</td><td>${escapeHTML(c.reason)}</td><td class="text-right">${money(c.amount)}</td></tr>`).join("")||`<tr><td colspan="5" class="empty" data-i18n="No credit notes yet">No credit notes yet</td></tr>`}</tbody></table></div></div></div>`;
+}
+
+function creditedInvoiceQuantities(invoiceId, count) {
+  const quantities = Array(count).fill(0);
+  for (const note of DB.creditNotes.filter((credit) => credit.invoiceId === invoiceId)) {
+    for (const item of note.items) {
+      if (!Number.isSafeInteger(item.invoiceLine) || item.invoiceLine < 0 || item.invoiceLine >= count ||
+          !Number.isSafeInteger(quantities[item.invoiceLine] + item.qty)) {
+        throw new Error("Existing credit note has invalid invoice lines.");
+      }
+      quantities[item.invoiceLine] += item.qty;
+    }
+  }
+  return quantities;
+}
+
+function buildCreditNote(data, items, invoiceId = "") {
+  const customer = data.customer.trim();
+  const number = data.number.trim();
+  if (!customer || !number) throw new Error("Credit note number and customer are required.");
+  if (!data.date) throw new Error("Date is required.");
+  if (DB.creditNotes.some((note) => note.number.trim().toLowerCase() === number.toLowerCase())) {
+    throw new Error("That credit note number is already in use.");
+  }
+  if (!items.length || items.some((item) => !item.name.trim() || !Number.isSafeInteger(item.qty) || item.qty < 1 ||
+      !Number.isFinite(item.price) || item.price < 0 ||
+      !Number.isSafeInteger(Math.round(item.price * 100)) || Math.abs(item.price * 100 - Math.round(item.price * 100)) > 1e-7)) {
+    throw new Error("Enter valid descriptions, prices, and whole-number quantities.");
+  }
+  let subtotalCents = 0;
+  for (const item of items) {
+    const lineCents = Math.round(item.price * 100) * item.qty;
+    if (!Number.isSafeInteger(lineCents) || !Number.isSafeInteger(subtotalCents + lineCents)) {
+      throw new Error("Credit amount is outside the supported range.");
+    }
+    subtotalCents += lineCents;
+  }
+  let discountRate = Number(data.discountRate);
+  let taxRate = Number(data.taxRate);
+  let amount;
+  const invoice = invoiceId && DB.invoices.find((entry) => entry.id === invoiceId && entry.status !== "Draft");
+  if (invoiceId && !invoice) throw new Error("Choose a valid issued invoice.");
+  if (invoice) {
+    if (customer !== invoice.customer) throw new Error("Customer must match the selected invoice.");
+    discountRate = invoice.discountRate || 0;
+    taxRate = invoice.taxRate || 0;
+    const prior = creditedInvoiceQuantities(invoice.id, invoice.items.length);
+    const next = prior.slice();
+    for (const item of items) {
+      const source = invoice.items[item.invoiceLine];
+      if (!source || item.name !== source.name || item.price !== source.price || item.productId !== source.productId) {
+        throw new Error("Credit items must match the selected invoice.");
+      }
+      next[item.invoiceLine] += item.qty;
+      if (!Number.isSafeInteger(next[item.invoiceLine]) || next[item.invoiceLine] > source.qty) {
+        throw new Error("Credit quantity exceeds the remaining invoiced quantity.");
+      }
+    }
+    const totalsFor = (quantities) => {
+      const entries = invoice.items.map((item, index) => ({ price: item.price, qty: quantities[index] }));
+      let cents = 0;
+      for (const item of entries) {
+        const line = Math.round(item.price * 100) * item.qty;
+        if (!Number.isSafeInteger(line) || !Number.isSafeInteger(cents + line)) throw new Error("Credit amount is outside the supported range.");
+        cents += line;
+      }
+      return invoiceTotals(entries, discountRate, taxRate);
+    };
+    const before = totalsFor(prior);
+    const after = totalsFor(next);
+    amount = Math.round((after.total - before.total) * 100) / 100;
+    const previousCents = DB.creditNotes.filter((note) => note.invoiceId === invoice.id)
+      .reduce((sum, note) => sum + Math.round(note.amount * 100), 0);
+    if (!Number.isSafeInteger(previousCents) || previousCents + Math.round(amount * 100) > Math.round(invoice.total * 100)) {
+      throw new Error("Credit amount exceeds the remaining invoice total.");
+    }
+  } else {
+    if (![discountRate, taxRate].every((rate) => Number.isFinite(rate) && rate >= 0 && rate <= 100)) {
+      throw new Error("Discount and tax must be between 0 and 100.");
+    }
+    amount = invoiceTotals(items, discountRate, taxRate).total;
+  }
+  if (!Number.isSafeInteger(Math.round(amount * 100)) || amount <= 0) throw new Error("Credit amount must be greater than zero and within the supported range.");
+  return {
+    id: uid("CN"), number, customer, date: data.date, reason: data.reason.trim(), amount,
+    invoiceId, discountRate, taxRate,
+    items: items.map((item) => ({ productId: item.productId || "", name: item.name.trim(), qty: item.qty, price: item.price,
+      ...(invoice ? { invoiceLine: item.invoiceLine } : {}) }))
+  };
+}
+
+function editCreditNote() {
+  const invoices = DB.invoices.filter((invoice) => invoice.status !== "Draft");
+  openModal("New credit note", `<form id="creditForm">
+    <section class="invoice-section invoice-details">
+      <h3 data-i18n="Credit note details">Credit note details</h3>
+      <div class="form-grid form-grid-3">
+        <div class="field"><label for="creditNumber" data-i18n="Number">Number</label><input id="creditNumber" name="number" value="${escapeHTML(nextDocumentNumber("CN", DB.creditNotes))}" required></div>
+        <div class="field"><label for="creditCustomer" data-i18n="Customer">Customer</label><input id="creditCustomer" name="customer" list="creditCustomerNames" required><datalist id="creditCustomerNames">${DB.customers.map((customer) => `<option value="${escapeHTML(customer.name)}"></option>`).join("")}</datalist></div>
+        <div class="field"><label for="creditDate" data-i18n="Date">Date</label><input id="creditDate" name="date" type="date" value="${now()}" required></div>
+        <div class="field"><label for="creditInvoice" data-i18n="Invoice">Invoice</label><select id="creditInvoice"><option value="" data-i18n="Select an invoice">Select an invoice</option>${invoices.map((invoice) => `<option value="${escapeHTML(invoice.id)}">${escapeHTML(invoice.number)} — ${escapeHTML(invoice.customer)}</option>`).join("")}</select></div>
+        <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-secondary" id="selectCreditInvoice" data-i18n="Select invoice">Select invoice</button></div>
+        <div class="field"><label for="creditReason" data-i18n="Reason">Reason</label><input id="creditReason" name="reason"></div>
+      </div>
+      <p class="muted" data-i18n="Credit notes do not change stock. Linked credits cannot exceed the remaining invoice quantities or value.">Credit notes do not change stock. Linked credits cannot exceed the remaining invoice quantities or value.</p>
+    </section>
+    <section class="invoice-section"><h3 data-i18n="Items">Items</h3>
+      <datalist id="creditProducts">${DB.products.map((product) => `<option value="${escapeHTML(product.name)}"></option>`).join("")}</datalist>
+      <div class="table-wrap"><table class="credit-items"><thead><tr><th data-i18n="Line">Line</th><th data-i18n="Description">Description</th><th data-i18n="Quantity">Quantity</th><th data-i18n="Price">Price</th><th data-i18n="Total">Total</th><th></th></tr></thead><tbody id="creditRows"></tbody></table></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="addCreditLine" data-i18n="Add item">Add item</button>
+    </section>
+    <section class="invoice-section"><h3 data-i18n="Summary">Summary</h3><div class="form-grid">
+      <div class="field"><label data-i18n="Items Total">Items Total</label><strong id="creditItemsTotal"></strong></div>
+      <div class="field"><label for="creditDiscount" data-i18n="Discount (%)">Discount (%)</label><input id="creditDiscount" name="discountRate" type="number" min="0" max="100" step=".01" value="0" required></div>
+      <div class="field"><label for="creditTax" data-i18n="Tax (%)">Tax (%)</label><input id="creditTax" name="taxRate" type="number" min="0" max="100" step=".01" value="0" required></div>
+      <div class="field"><label data-i18n="Total">Total</label><strong id="creditTotal"></strong></div>
+    </div></section>
+  </form>`, `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCreditBtn" data-i18n="Save">Save</button>`);
+  const form = document.getElementById("creditForm");
+  const rows = document.getElementById("creditRows");
+  let selectedInvoice = null;
+  const addLine = (item = {}) => {
+    const row = document.createElement("tr");
+    row.dataset.productId = item.productId || "";
+    if (item.invoiceLine != null) row.dataset.invoiceLine = String(item.invoiceLine);
+    row.innerHTML = `<td class="credit-line-number"></td><td><input class="credit-name" aria-label="Description" data-i18n-aria-label="Description" list="creditProducts" value="${escapeHTML(item.name || "")}" ${selectedInvoice ? "readonly" : ""} required></td>
+      <td><input class="credit-qty" aria-label="Quantity" data-i18n-aria-label="Quantity" type="number" min="0" step="1" value="${item.qty ?? 1}" ${selectedInvoice ? `max="${item.qty}"` : ""} required></td>
+      <td><input class="credit-price" aria-label="Price" data-i18n-aria-label="Price" type="number" min="0" step=".01" value="${item.price ?? 0}" ${selectedInvoice ? "readonly" : ""} required></td>
+      <td class="credit-line-total"></td><td><button type="button" class="btn btn-secondary btn-sm credit-remove" data-i18n="Remove">Remove</button></td>`;
+    rows.appendChild(row);
+  };
+  const readItems = () => [...rows.querySelectorAll("tr")].map((row) => ({
+    productId: row.dataset.productId || "", invoiceLine: row.dataset.invoiceLine == null ? null : Number(row.dataset.invoiceLine),
+    name: row.querySelector(".credit-name").value, qty: Number(row.querySelector(".credit-qty").value),
+    price: Number(row.querySelector(".credit-price").value)
+  }));
+  const update = () => {
+    const items = readItems();
+    rows.querySelectorAll("tr").forEach((row, index) => {
+      row.querySelector(".credit-line-number").textContent = index + 1;
+      row.querySelector(".credit-line-total").textContent = money(items[index].qty * items[index].price);
+    });
+    const totals = invoiceTotals(items.filter((item) => Number.isSafeInteger(item.qty) && item.qty >= 0 && Number.isFinite(item.price)), Number(form.elements.discountRate.value) || 0, Number(form.elements.taxRate.value) || 0);
+    document.getElementById("creditItemsTotal").textContent = money(totals.itemsTotal);
+    let total = totals.total;
+    if (selectedInvoice) {
+      const previous = creditedInvoiceQuantities(selectedInvoice.id, selectedInvoice.items.length);
+      const combined = previous.slice();
+      items.forEach((item) => { if (Number.isSafeInteger(item.qty) && item.qty >= 0) combined[item.invoiceLine] += item.qty; });
+      const totalFor = (quantities) => invoiceTotals(selectedInvoice.items.map((item, index) => ({ price: item.price, qty: quantities[index] })), selectedInvoice.discountRate || 0, selectedInvoice.taxRate || 0).total;
+      total = Math.round((totalFor(combined) - totalFor(previous)) * 100) / 100;
+    }
+    document.getElementById("creditTotal").textContent = money(total);
+  };
+  addLine();
+  rows.addEventListener("input", (event) => {
+    if (!selectedInvoice && event.target.matches(".credit-name")) event.target.closest("tr").dataset.productId = "";
+    update();
+  });
+  rows.addEventListener("change", (event) => {
+    if (!selectedInvoice && event.target.matches(".credit-name")) {
+      const product = DB.products.find((item) => item.name === event.target.value);
+      if (product) {
+        const row = event.target.closest("tr");
+        row.dataset.productId = product.id;
+        row.querySelector(".credit-price").value = product.price;
+        update();
+      }
+    }
+  });
+  rows.addEventListener("click", (event) => {
+    if (event.target.closest(".credit-remove") && rows.children.length > 1) {
+      event.target.closest("tr").remove();
+      update();
+    }
+  });
+  document.getElementById("addCreditLine").addEventListener("click", () => { addLine(); update(); });
+  form.elements.discountRate.addEventListener("input", update);
+  form.elements.taxRate.addEventListener("input", update);
+  document.getElementById("selectCreditInvoice").addEventListener("click", () => {
+    const invoice = invoices.find((entry) => entry.id === document.getElementById("creditInvoice").value);
+    if (!invoice) { toast("Select an issued invoice.", "error"); return; }
+    const previous = creditedInvoiceQuantities(invoice.id, invoice.items.length);
+    const available = invoice.items.map((item, index) => ({ ...item, invoiceLine: index, qty: item.qty - previous[index] })).filter((item) => item.qty > 0);
+    if (!available.length) { toast("This invoice has no remaining items to credit.", "error"); return; }
+    if ((selectedInvoice || readItems().some((item) => item.name.trim() || item.price !== 0 || item.qty !== 1)) &&
+        !confirm(uiTranslate("Replace the current credit note items?"))) return;
+    selectedInvoice = invoice;
+    rows.innerHTML = "";
+    form.elements.customer.value = invoice.customer;
+    form.elements.customer.readOnly = true;
+    form.elements.discountRate.value = invoice.discountRate || 0;
+    form.elements.taxRate.value = invoice.taxRate || 0;
+    form.elements.discountRate.readOnly = true;
+    form.elements.taxRate.readOnly = true;
+    document.getElementById("addCreditLine").disabled = true;
+    available.forEach(addLine);
+    update();
+  });
+  update();
+  document.getElementById("saveCreditBtn").addEventListener("click", () => {
+    if (!form.reportValidity()) return;
+    const data = Object.fromEntries(new FormData(form));
+    const items = readItems().filter((item) => item.qty !== 0);
+    const previous = JSON.parse(JSON.stringify(DB));
+    try {
+      DB.creditNotes.push(buildCreditNote(data, items, selectedInvoice?.id || ""));
+      saveDB();
+    } catch (error) {
+      DB = previous;
+      toast(error.message, "error");
+      return;
+    }
+    closeModal(); navigate("creditnotes"); toast("Credit note saved", "success");
+  });
 }

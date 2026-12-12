@@ -103,6 +103,11 @@ balances are described under Customer accounts. The dashboard counts paid invoic
 excluding invoice tax, subtracts credit notes, and estimates profit after item cost and expenses; it is not a
 substitute for a formal accounting ledger.
 
+Credit notes support editable standalone lines or lines copied from a sent or paid invoice.
+Linked notes use the original prices, discount and tax, and cannot credit more than the
+remaining invoiced quantities or value. Credit notes do not change product stock. As before,
+their full amount reduces customer balances and the dashboard's estimated sales.
+
 Invoice creation supports multiple product lines, USD, and standard pricing. Line win is
 the difference between selling price and cost times quantity; win percentage is win divided
 by the line sales total (before invoice-level discount and tax). A zero-sales line has no

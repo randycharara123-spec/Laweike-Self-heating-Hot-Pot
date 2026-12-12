@@ -175,10 +175,33 @@ function validateDB(value) {
       date: text(q, "date", false), expiry: text(q, "expiry", false), status: text(q, "status", false),
       total: number(q, "total"), notes: text(q, "notes", false)
     })),
-    creditNotes: records("creditNotes", (c) => ({
-      id: text(c, "id"), number: text(c, "number"), customer: text(c, "customer"),
-      date: text(c, "date"), amount: number(c, "amount"), reason: text(c, "reason", false)
-    })),
+    creditNotes: records("creditNotes", (c) => {
+      const note = {
+        id: text(c, "id"), number: text(c, "number"), customer: text(c, "customer"),
+        date: text(c, "date"), amount: number(c, "amount"), reason: text(c, "reason", false)
+      };
+      if (c.items !== undefined) {
+        if (!Array.isArray(c.items) || !c.items.length) throw new Error("Credit note must have items.");
+        const invoiceId = text(c, "invoiceId", false);
+        const discountRate = number(c, "discountRate");
+        const taxRate = number(c, "taxRate");
+        if (discountRate > 100 || taxRate > 100) throw new Error("Invalid credit note rates.");
+        const items = c.items.map((item) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Invalid credit note item.");
+          const price = number(item, "price");
+          if (!Number.isSafeInteger(Math.round(price * 100)) || Math.abs(price * 100 - Math.round(price * 100)) > 1e-7) throw new Error("Invalid credit note item price.");
+          const result = { productId: text(item, "productId", false), name: text(item, "name"),
+            qty: number(item, "qty", { minimum: 1, integer: true }), price };
+          if (invoiceId) result.invoiceLine = number(item, "invoiceLine", { integer: true });
+          return result;
+        });
+        if (!Number.isSafeInteger(Math.round(note.amount * 100)) || Math.abs(note.amount * 100 - Math.round(note.amount * 100)) > 1e-7 || note.amount <= 0) throw new Error("Invalid credit note amount.");
+        Object.assign(note, { invoiceId, discountRate, taxRate, items });
+      } else if (c.invoiceId) {
+        throw new Error("Linked credit note must have items.");
+      }
+      return note;
+    }),
     customers: records("customers", (c) => {
       const customerType = c.customerType == null ? "" : c.customerType;
       if (!["", "Wholesale", "Retail"].includes(customerType)) throw new Error(`Invalid customer type in ${c.id || "backup"}.`);
@@ -307,6 +330,27 @@ function validateDB(value) {
     if (!item.productId && product) item.productId = product.id;
     if (item.cost == null) item.cost = product?.cost ?? 0;
   }));
+  const credited = new Map();
+  for (const note of normalized.creditNotes.filter((entry) => entry.invoiceId)) {
+    const invoice = normalized.invoices.find((entry) => entry.id === note.invoiceId && entry.status !== "Draft");
+    if (!invoice || note.customer !== invoice.customer || note.discountRate !== invoice.discountRate || note.taxRate !== invoice.taxRate) {
+      throw new Error("Credit note does not match an issued invoice.");
+    }
+    const totals = credited.get(invoice.id) || { quantities: Array(invoice.items.length).fill(0), cents: 0 };
+    for (const item of note.items) {
+      const source = invoice.items[item.invoiceLine];
+      if (!source || item.name !== source.name || item.price !== source.price) {
+        throw new Error("Credit note item does not match its invoice.");
+      }
+      totals.quantities[item.invoiceLine] += item.qty;
+      if (!Number.isSafeInteger(totals.quantities[item.invoiceLine]) || totals.quantities[item.invoiceLine] > source.qty) {
+        throw new Error("Credit note quantity exceeds its invoice.");
+      }
+    }
+    totals.cents += Math.round(note.amount * 100);
+    if (!Number.isSafeInteger(totals.cents) || totals.cents > Math.round(invoice.total * 100)) throw new Error("Credit note amount exceeds its invoice.");
+    credited.set(invoice.id, totals);
+  }
   const assertUnique = (items, key, label) => {
     const seen = new Set();
     items.forEach((item) => {
