@@ -6,15 +6,15 @@ const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 
-test("Sales groups its five pages and leaves unavailable pages disabled", () => {
+test("Sales groups its available pages without Return Sales", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const menu = html.match(/<details id="salesMenu"[\s\S]*?<\/details>/)[0];
   assert.match(menu, /<summary[^>]*>[\s\S]*?Sales<\/span><\/summary>/);
-  for (const tab of ["invoices", "receipt", "return-sales", "warehouse", "creditnotes"]) {
+  for (const tab of ["invoices", "receipt", "warehouse", "creditnotes"]) {
     assert.match(menu, new RegExp(`data-tab="${tab}"`));
     assert.equal((html.match(new RegExp(`data-tab="${tab}"`, "g")) || []).length, 1);
   }
-  assert.match(menu, /data-tab="return-sales" aria-disabled="true"/);
+  assert.doesNotMatch(menu, /data-tab="return-sales"/);
   assert.match(menu, /data-tab="receipt" class="nav-item"/);
   assert.match(html, /data-tab="products"/);
 });

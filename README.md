@@ -60,9 +60,10 @@ currently appear in English.
 Select a dashboard figure to inspect its contributing records. Net profit (estimated) is
 paid sales excluding tax, less credit notes, cost of goods sold, and expenses. Net Sales
 is paid sales excluding tax, less credit notes. The monthly chart and its expandable table
-use invoice, credit-note, and expense dates:
-sales are paid invoice totals excluding tax, less credit notes; estimated profit also
-subtracts item cost and expenses. Receipts do not change these figures or invoice status.
+use invoice, sale receipt, credit-note, and expense dates:
+sales are paid invoice totals excluding tax plus cash sale receipts, less credit notes;
+estimated profit also subtracts item cost and expenses. Account-payment receipts and credit
+sale receipts do not change these figures or invoice status.
 Numbers are estimates, not an accounting ledger.
 
 Choose a completed year to save a fixed snapshot of its monthly and daily sales and profit
@@ -98,7 +99,7 @@ until translated.
 
 Invoices in `Draft` status do not change stock. Saving an invoice as `Sent` or `Paid`
 deducts stock and records a signed movement; insufficient stock is rejected. Customer
-balances are described under Customer accounts. The dashboard counts paid invoices,
+balances are described under Customer accounts. The dashboard counts paid invoices and cash sale receipts,
 excluding invoice tax, subtracts credit notes, and estimates profit after item cost and expenses; it is not a
 substitute for a formal accounting ledger.
 
@@ -145,9 +146,15 @@ unassigned until edited. The label does not split stock or track transfers betwe
 
 Data is stored in the browser's localStorage. Utilities provides JSON backup import and
 export; imports are validated before replacing current data.
-Receipts include a typed-name signature and are included in backups. They are standalone
-records; saving one does not update invoices, customer balances, or accounting totals.
-The typed signature is not verified and does not provide authentication.
+The Receipt page supports barcode entry or camera scanning to add products to a sale.
+Select an existing customer and Cash or Credit. Saving assigns a receipt number and
+timestamp, deducts stock, and records the sale in the customer's ledger. Credit increases
+the balance and requires credit permission and enough remaining credit; cash is paid in full.
+Use Print for a compact receipt, or WhatsApp / Email to share its full details. Sharing opens
+the selected external service or mail application and sends data only when the user confirms
+there. The page also retains **Record account payment** for paying an existing balance.
+These separate payment receipts require a typed signature, which is not verified. Receipts
+are included in backups and do not change invoice status.
 
 Profile details and the avatar photo are stored separately in this browser's localStorage,
 not in the Utilities backup. They are not synchronized across devices and can be lost when
@@ -169,10 +176,10 @@ node --test tests/storage.test.cjs
 
 Customers have a name, phone, and optional email. Each account shows Debit, Credit,
 Amount paid, and Remaining balance, calculated from records rather than stored. Sent or
-paid invoices debit the account on the invoice date; receipts credit it on the receipt
-date, and paid invoices and credit notes also credit it. Drafts are ignored. Amount paid
-is receipts plus paid invoices, so a receipt recorded for an invoice already marked Paid
-credits it twice. Receipts do not change invoice status. The Statement button shows a
+paid invoices debit the account on the invoice date; sale receipts debit it, while cash
+sale receipts, account payments, paid invoices and credit notes also credit it. Drafts are
+ignored. Recording an account payment for an invoice already marked Paid credits it twice.
+Receipts do not change invoice status. The Statement button shows a
 day-by-day running balance. Records are matched by customer name, and recording an invoice
-or receipt for a new name creates the customer. New interface text falls back to English
+for a new name creates the customer; receipts require an existing account. New interface text falls back to English
 until translated.

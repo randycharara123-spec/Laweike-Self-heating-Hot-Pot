@@ -8,7 +8,7 @@ const EOD_CATEGORIES = [
   { key: "Return Purchase", cash: 1 }
 ];
 
-// Sale = paid invoices, Sale Credit = sent (unpaid) invoices, Return Sale Credit = credit notes.
+// Sale and Sale Credit include cash and credit receipts as well as paid and sent invoices.
 // The remaining categories come from manually recorded transactions.
 function summarizeDay(db, date) {
   const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
@@ -16,8 +16,8 @@ function summarizeDay(db, date) {
     .map((i) => ({ amount: i.total }));
   const txRows = (type) => (db.transactions || []).filter((t) => t.date === date && t.type === type);
   const rows = {
-    "Sale": invoiceRows("Paid"),
-    "Sale Credit": invoiceRows("Sent"),
+    "Sale": [...invoiceRows("Paid"), ...(db.receipts || []).filter((r) => r.kind === "sale" && r.paymentMethod === "Cash" && r.date === date)],
+    "Sale Credit": [...invoiceRows("Sent"), ...(db.receipts || []).filter((r) => r.kind === "sale" && r.paymentMethod === "Credit" && r.date === date)],
     "Return Sale": txRows("Return Sale"),
     "Return Sale Credit": db.creditNotes.filter((c) => c.date === date),
     "Purchase": txRows("Purchase"),

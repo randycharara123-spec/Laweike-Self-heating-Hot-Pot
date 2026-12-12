@@ -36,17 +36,17 @@ function invoiceStockQuantities(lines) {
   return quantities;
 }
 
-function invoiceCreditError(name, total) {
+function invoiceCreditError(name, total, receipt = false) {
   const customer = DB.customers.find((item) => item.name.trim().toLowerCase() === name.trim().toLowerCase());
-  if (!customer || customer.allowCredit !== true) return "Enable credit for this customer before saving a sent invoice.";
-  if (customer.creditLimit == null) return "Set a credit limit for this customer before saving a sent invoice.";
+  if (!customer || customer.allowCredit !== true) return receipt ? "Enable credit for this customer before saving a credit receipt." : "Enable credit for this customer before saving a sent invoice.";
+  if (customer.creditLimit == null) return receipt ? "Set a credit limit for this customer before saving a credit receipt." : "Set a credit limit for this customer before saving a sent invoice.";
   const balance = Math.round(getCustomerLedger(customer.name).remaining * 100);
   const limit = Math.round(customer.creditLimit * 100);
   const amount = Math.round(total * 100);
   if (![balance, limit, amount, balance + amount].every(Number.isSafeInteger)) {
     return "Customer credit balance is outside the supported range.";
   }
-  if (balance + amount > limit) return "Invoice would exceed the customer's credit limit.";
+  if (balance + amount > limit) return receipt ? "Receipt would exceed the customer's credit limit." : "Invoice would exceed the customer's credit limit.";
   return "";
 }
 
