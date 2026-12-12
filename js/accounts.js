@@ -1,8 +1,9 @@
 function renderAccounts(container) {
-  const saveCustomer=(form, customer=null)=>{
+  const saveCustomer=(form, customer=null, customerId=null)=>{
     if(!form.reportValidity())return;
     const data=Object.fromEntries(new FormData(form));
     data.name=data.name.trim();data.phone=data.phone.trim();
+    data.location=data.location.trim();
     if ("email" in data) data.email=data.email.trim();
     data.allowCredit=form.elements.allowCredit.checked;
     data.creditLimit=data.creditLimit === "" ? null : Number(data.creditLimit);
@@ -29,11 +30,16 @@ function renderAccounts(container) {
       saveDB();closeModal();navigate("accounts");toast("Customer updated","success");
       return;
     }
-    DB.customers.push({id:uid("C"),...data});saveDB();closeModal();navigate("accounts");toast("Customer saved","success");
+    if(DB.customers.some((item)=>item.id.toLowerCase()===customerId.toLowerCase())){
+      toast("Customer ID already exists. Please reopen the form.","error");return;
+    }
+    DB.customers.push({id:customerId,...data});saveDB();closeModal();navigate("accounts");toast("Customer saved","success");
   };
-  const customerForm=(customer=null)=>`<form id="customerForm" class="form-grid">
+  const customerForm=(customer=null, customerId=customer?.id)=>`<form id="customerForm" class="form-grid">
+      <div class="field"><label for="customerId" data-i18n="Customer ID">Customer ID</label><input id="customerId" value="${escapeHTML(customerId)}" readonly></div>
       <div class="field"><label for="customerName" data-i18n="Customer Name">Customer Name</label><input id="customerName" name="name" value="${escapeHTML(customer?.name || "")}" required></div>
       <div class="field"><label for="customerPhone" data-i18n="Phone Number">Phone Number</label><input id="customerPhone" name="phone" type="tel" value="${escapeHTML(customer?.phone || "")}" required></div>
+      <div class="field"><label for="customerLocation" data-i18n="Location">Location</label><input id="customerLocation" name="location" value="${escapeHTML(customer?.location || "")}"></div>
       ${customer ? `<div class="field full"><label for="customerEmail" data-i18n="Email">Email</label><input id="customerEmail" name="email" type="email" value="${escapeHTML(customer.email)}"></div>` : ""}
       <div class="field"><label for="customerType" data-i18n="Customer Type">Customer Type</label><select id="customerType" name="customerType">
         <option value="" data-i18n="Select customer type">Select customer type</option>
@@ -45,14 +51,16 @@ function renderAccounts(container) {
       <p class="muted field full" data-i18n="Sent invoices require credit to be enabled and a credit limit to be set.">Sent invoices require credit to be enabled and a credit limit to be set.</p>
     </form>`;
   const addCustomer=()=>{
-    openModal("Add customer",customerForm(),`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
+    let customerId;
+    do { customerId=uid("C"); } while(DB.customers.some((item)=>item.id.toLowerCase()===customerId.toLowerCase()));
+    openModal("Add customer",customerForm(null,customerId),`<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveCustomerBtn" data-i18n="Save">Save</button>`);
     document.getElementById("saveCustomerBtn").addEventListener("click",()=>{
-      saveCustomer(document.getElementById("customerForm"));
+      saveCustomer(document.getElementById("customerForm"),null,customerId);
     });
   };
-  container.innerHTML=`<div class="panel"><div class="panel-header"><h2 data-i18n="Customer accounts">Customer accounts</h2></div><div class="panel-body"><p class="muted" data-i18n="Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.">Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.</p><div class="search-toolbar"><button class="btn compact-action" id="addCustomerBtn" title="Add customer" data-i18n-title="Add customer"><span aria-hidden="true">+</span><span class="compact-action-label" data-i18n="Add customer">Add customer</span></button><div class="search-row"><input id="customerSearch" type="search" placeholder="Search customer name" data-i18n-placeholder="Search customer name" aria-label="Search customer name" data-i18n-aria-label="Search customer name"></div></div><div class="table-wrap"><table><thead><tr><th data-i18n="Name">Name</th><th data-i18n="Email">Email</th><th data-i18n="Phone">Phone</th><th class="text-right" data-i18n="Debit">Debit</th><th class="text-right" data-i18n="Credit">Credit</th><th class="text-right" data-i18n="Amount paid">Amount paid</th><th class="text-right" data-i18n="Remaining balance">Remaining balance</th><th></th></tr></thead><tbody>
-  ${DB.customers.map((c)=>{const l=getCustomerLedger(c.name);return `<tr data-customer-name="${escapeHTML(c.name)}"><td><strong>${escapeHTML(c.name)}</strong></td><td>${escapeHTML(c.email)}</td><td>${escapeHTML(c.phone)}</td><td class="text-right">${money(l.debit)}</td><td class="text-right">${money(l.credit)}</td><td class="text-right">${money(l.amountPaid)}</td><td class="text-right">${money(l.remaining)}</td><td class="text-right"><button class="btn btn-secondary btn-sm" data-edit-customer="${escapeHTML(c.id)}" data-i18n="Edit">Edit</button> <button class="btn btn-secondary btn-sm" data-statement-customer="${escapeHTML(c.id)}" data-i18n="Statement">Statement</button></td></tr>`;}).join("")}
-  <tr id="customerSearchEmpty" ${DB.customers.length ? "hidden" : ""}><td colspan="8" class="empty" data-i18n="No customers found">No customers found</td></tr></tbody></table></div></div></div>`;
+  container.innerHTML=`<div class="panel"><div class="panel-header"><h2 data-i18n="Customer accounts">Customer accounts</h2></div><div class="panel-body"><p class="muted" data-i18n="Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.">Issued (sent or paid) invoices debit the account on the invoice date. Receipts, paid invoices, and credit notes credit it. Drafts are excluded.</p><div class="search-toolbar"><button class="btn compact-action" id="addCustomerBtn" title="Add customer" data-i18n-title="Add customer"><span aria-hidden="true">+</span><span class="compact-action-label" data-i18n="Add customer">Add customer</span></button><div class="search-row"><input id="customerSearch" type="search" placeholder="Search customer name" data-i18n-placeholder="Search customer name" aria-label="Search customer name" data-i18n-aria-label="Search customer name"></div></div><div class="table-wrap"><table><thead><tr><th data-i18n="Customer ID">Customer ID</th><th data-i18n="Name">Name</th><th data-i18n="Email">Email</th><th data-i18n="Phone">Phone</th><th data-i18n="Location">Location</th><th class="text-right" data-i18n="Debit">Debit</th><th class="text-right" data-i18n="Credit">Credit</th><th class="text-right" data-i18n="Amount paid">Amount paid</th><th class="text-right" data-i18n="Remaining balance">Remaining balance</th><th></th></tr></thead><tbody>
+  ${DB.customers.map((c)=>{const l=getCustomerLedger(c.name);return `<tr data-customer-name="${escapeHTML(c.name)}"><td>${escapeHTML(c.id)}</td><td><strong>${escapeHTML(c.name)}</strong></td><td>${escapeHTML(c.email)}</td><td>${escapeHTML(c.phone)}</td><td>${escapeHTML(c.location)}</td><td class="text-right">${money(l.debit)}</td><td class="text-right">${money(l.credit)}</td><td class="text-right">${money(l.amountPaid)}</td><td class="text-right">${money(l.remaining)}</td><td class="text-right"><button class="btn btn-secondary btn-sm" data-edit-customer="${escapeHTML(c.id)}" data-i18n="Edit">Edit</button> <button class="btn btn-secondary btn-sm" data-statement-customer="${escapeHTML(c.id)}" data-i18n="Statement">Statement</button> <button class="btn btn-danger btn-sm" data-delete-customer="${escapeHTML(c.id)}" data-i18n="Delete">Delete</button></td></tr>`;}).join("")}
+  <tr id="customerSearchEmpty" ${DB.customers.length ? "hidden" : ""}><td colspan="10" class="empty" data-i18n="No customers found">No customers found</td></tr></tbody></table></div></div></div>`;
   document.getElementById("addCustomerBtn").addEventListener("click",addCustomer);
   container.querySelector("#customerSearch").addEventListener("input", (event)=>{
     const term=event.target.value.trim().toLowerCase();
@@ -79,6 +87,22 @@ function renderAccounts(container) {
       document.getElementById("saveCustomerBtn").addEventListener("click",()=>{
         saveCustomer(document.getElementById("customerForm"),customer);
       });
+    });
+  });
+  container.querySelectorAll("[data-delete-customer]").forEach((button)=>{
+    button.addEventListener("click",()=>{
+      const customer=DB.customers.find((item)=>item.id===button.dataset.deleteCustomer);
+      if(!customer){toast("Customer not found.","error");return;}
+      const name=customer.name.trim().toLowerCase();
+      if(["invoices","quotations","creditNotes","receipts"].some((collection)=>
+        DB[collection].some((record)=>record.customer.trim().toLowerCase()===name))){
+        toast("Cannot delete a customer with linked records.","error");return;
+      }
+      if(!confirm(uiTranslate("Delete {{name}}?",{name:customer.name})))return;
+      const previous=DB;
+      DB={...DB,customers:DB.customers.filter((item)=>item.id!==customer.id)};
+      try { saveDB(); } catch(error) { DB=previous; return; }
+      navigate("accounts");toast("Customer deleted","success");
     });
   });
 }

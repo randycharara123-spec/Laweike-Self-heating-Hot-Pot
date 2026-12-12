@@ -164,7 +164,7 @@ function validateDB(value) {
       if (creditLimit !== null && (!Number.isSafeInteger(Math.round(creditLimit * 100)) ||
           Math.abs(creditLimit * 100 - Math.round(creditLimit * 100)) > 1e-7)) throw new Error(`Invalid credit limit in ${c.id || "backup"}.`);
       return {
-        id: text(c, "id"), name: text(c, "name"), email: text(c, "email", false),
+        id: text(c, "id"), name: text(c, "name"), email: text(c, "email", false), location: text(c, "location", false),
         phone: text(c, "phone", false), balance: number(c, "balance", { required: false }),
         customerType, creditLimit,
         allowCredit: c.allowCredit == null ? null : c.allowCredit
