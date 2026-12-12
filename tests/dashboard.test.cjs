@@ -25,7 +25,7 @@ test("dashboard exposes metric details without recent invoices or a low-stock pa
   const year = { addEventListener() {} };
   const container = {
     innerHTML: "",
-    querySelectorAll() { return [detail]; },
+    querySelectorAll(selector) { return selector === "[data-dashboard-detail]" ? [detail] : []; },
     querySelector(selector) { return selector === "#performanceYear" ? year : null; }
   };
   let modal;
@@ -55,6 +55,54 @@ test("dashboard exposes metric details without recent invoices or a low-stock pa
   detail.dataset.dashboardDetail = "sales";
   detail.click();
   assert.equal(modal.title, "Net Sales");
+});
+
+test("archive years and months expand their own snapshot breakdowns", () => {
+  const context = vm.createContext({
+    console, localStorage: { getItem() { return null; }, setItem() {} },
+    document: { addEventListener() {}, querySelectorAll() { return []; } },
+    window: { addEventListener() {} }, location: { hash: "" }
+  });
+  const js = path.join(__dirname, "../js");
+  vm.runInContext(fs.readFileSync(path.join(js, "storage.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(js, "app.js"), "utf8"), context);
+  vm.runInContext(`
+    DB.invoices = [{ id: "p", number: "P", customer: "A", date: "2020-02-29", status: "Paid", total: 100, items: [] }];
+    archiveYear(2020);
+    DB.annualArchives.push({ year: 2019, archivedAt: "2020-01-01T00:00:00Z",
+      months: Array.from({ length: 12 }, () => ({ sales: 0, profit: 0 })) });
+  `, context);
+  const row = () => {
+    const button = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
+    return {
+      button, nextElementSibling: { hidden: true },
+      querySelector() { return button; },
+      addEventListener(type, handler) { this[type] = handler; }
+    };
+  };
+  const yearRow = row(), monthRow = row();
+  const container = {
+    innerHTML: "",
+    querySelectorAll(selector) { return selector === "[data-archive-toggle]" ? [yearRow, monthRow] : []; },
+    querySelector(selector) { return selector === "#performanceYear" ? { addEventListener() {} } : null; }
+  };
+  context.renderDashboard(container, 2020);
+  assert.match(container.innerHTML, /class="monthly-layout"[^]*class="monthly-info"[^]*class="monthly-visual"/);
+  assert.match(container.innerHTML, /aria-controls="archive-2020"/);
+  assert.match(container.innerHTML, /aria-controls="archive-2020-month-2"/);
+  assert.match(container.innerHTML, /2020-02-29<\/td><td class="text-right">\$100\.00/);
+  assert.match(container.innerHTML, /Daily figures are unavailable for this archive/);
+  yearRow.click();
+  assert.equal(yearRow.nextElementSibling.hidden, false);
+  assert.equal(yearRow.button.attributes["aria-expanded"], "true");
+  monthRow.click();
+  assert.equal(monthRow.nextElementSibling.hidden, false);
+  assert.equal(monthRow.button.attributes["aria-expanded"], "true");
+  monthRow.click();
+  yearRow.click();
+  assert.equal(monthRow.nextElementSibling.hidden, true);
+  assert.equal(yearRow.nextElementSibling.hidden, true);
+  assert.equal(yearRow.button.attributes["aria-expanded"], "false");
 });
 
 test("monthly bars share a zero baseline and scale positive and negative values", () => {

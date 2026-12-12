@@ -53,7 +53,14 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
   const annualRows=DB.annualArchives.slice().sort((a,b)=>b.year-a.year).map((entry)=>{
     const sales=entry.months.reduce((sum,month)=>sum+month.sales,0);
     const profit=entry.months.reduce((sum,month)=>sum+month.profit,0);
-    return `<tr><td>${entry.year}</td><td class="text-right">${money(sales)}</td><td class="text-right">${money(profit)}</td><td>${escapeHTML(entry.archivedAt.slice(0,10))}</td></tr>`;
+    const monthRows=entry.months.map((month,index)=>{
+      const id=`archive-${entry.year}-month-${index+1}`;
+      const days=month.days ? `<table><thead><tr><th data-i18n="Date">Date</th><th class="text-right" data-i18n="Sales">Sales</th><th class="text-right" data-i18n="Estimated profit">Estimated profit</th></tr></thead><tbody>${month.days.map((day,dayIndex)=>`<tr><td>${String(entry.year).padStart(4,"0")}-${String(index+1).padStart(2,"0")}-${String(dayIndex+1).padStart(2,"0")}</td><td class="text-right">${money(day.sales)}</td><td class="text-right">${money(day.profit)}</td></tr>`).join("")}</tbody></table>` :
+        `<p class="muted" data-i18n="Daily figures are unavailable for this archive. Refresh it to capture current records.">Daily figures are unavailable for this archive. Refresh it to capture current records.</p>`;
+      return `<tr class="archive-toggle-row" data-archive-toggle><td><button type="button" class="archive-toggle" aria-expanded="false" aria-controls="${id}"><span data-i18n="${DASHBOARD_MONTHS[index]}">${DASHBOARD_MONTHS[index]}</span></button></td><td class="text-right">${money(month.sales)}</td><td class="text-right">${money(month.profit)}</td></tr><tr id="${id}" hidden><td colspan="3" class="archive-breakdown">${days}</td></tr>`;
+    }).join("");
+    const id=`archive-${entry.year}`;
+    return `<tr class="archive-toggle-row" data-archive-toggle><td><button type="button" class="archive-toggle" aria-expanded="false" aria-controls="${id}">${entry.year}</button></td><td class="text-right">${money(sales)}</td><td class="text-right">${money(profit)}</td><td>${escapeHTML(entry.archivedAt.slice(0,10))}</td></tr><tr id="${id}" hidden><td colspan="4" class="archive-breakdown"><table><thead><tr><th data-i18n="Month">Month</th><th class="text-right" data-i18n="Sales">Sales</th><th class="text-right" data-i18n="Estimated profit">Estimated profit</th></tr></thead><tbody>${monthRows}</tbody></table></td></tr>`;
   }).join("");
   container.innerHTML=`
     <div class="cards-grid dashboard-metrics">
@@ -64,18 +71,28 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
       <button type="button" class="card dashboard-card" data-dashboard-detail="expenses"><span class="card-label" data-i18n="Expenses">Expenses</span><span class="card-value negative">${money(financials.expenses)}</span></button>
     </div>
     <div class="panel monthly-performance"><div class="panel-header"><h2 data-i18n="Monthly sales and profit">Monthly sales and profit</h2></div><div class="panel-body">
-      <div class="dashboard-controls"><label for="performanceYear" data-i18n="Year">Year</label>
+      <div class="monthly-layout"><div class="monthly-info"><div class="dashboard-controls"><label for="performanceYear" data-i18n="Year">Year</label>
       <select id="performanceYear">${[...years].sort((a,b)=>b-a).map((year)=>`<option value="${year}" ${year===selectedYear?"selected":""}>${year}</option>`).join("")}</select>
       ${selectedYear<currentYear ? `<button type="button" class="btn btn-secondary" id="archiveYear" data-i18n="${archive?"Refresh archive":"Archive year"}">${archive?"Refresh archive":"Archive year"}</button>` : ""}
       <span class="muted" data-i18n="${archive?"Archived snapshot":"Live data"}">${archive?"Archived snapshot":"Live data"}</span></div>
       <p class="muted" data-i18n="Sales exclude invoice tax and subtract credit notes. Profit also subtracts cost of goods sold and expenses.">Sales exclude invoice tax and subtract credit notes. Profit also subtracts cost of goods sold and expenses.</p>
+      <details class="monthly-figures"><summary data-i18n="View monthly figures">View monthly figures</summary><div class="table-wrap"><table><thead><tr><th data-i18n="Month">Month</th><th class="text-right" data-i18n="Sales">Sales</th><th class="text-right" data-i18n="Estimated profit">Estimated profit</th></tr></thead><tbody>${months.map((month,index)=>`<tr><td data-i18n="${DASHBOARD_MONTHS[index]}">${DASHBOARD_MONTHS[index]}</td><td class="text-right">${money(month.sales)}</td><td class="text-right">${money(month.profit)}</td></tr>`).join("")}</tbody></table></div></details></div>
+      <div class="monthly-visual">
       <div class="chart-legend"><span><i class="legend-swatch sales"></i><span data-i18n="Sales">Sales</span></span><span><i class="legend-swatch profit"></i><span data-i18n="Estimated profit">Estimated profit</span></span></div>
       <div class="chart-scroll"><div class="monthly-chart" style="--chart-zero:${zero}%" aria-hidden="true">${months.map((month,index)=>`<div class="chart-month"><div class="chart-bars">${["sales","profit"].map((key)=>`<div class="chart-track"><span class="chart-bar ${key} ${month[key]<0?"below":"above"}" style="height:${Math.abs(month[key])/range*100}%"></span></div>`).join("")}</div><span>${index+1}</span></div>`).join("")}</div></div>
-      <details class="monthly-figures"><summary data-i18n="View monthly figures">View monthly figures</summary><div class="table-wrap"><table><thead><tr><th data-i18n="Month">Month</th><th class="text-right" data-i18n="Sales">Sales</th><th class="text-right" data-i18n="Estimated profit">Estimated profit</th></tr></thead><tbody>${months.map((month,index)=>`<tr><td data-i18n="${DASHBOARD_MONTHS[index]}">${DASHBOARD_MONTHS[index]}</td><td class="text-right">${money(month.sales)}</td><td class="text-right">${money(month.profit)}</td></tr>`).join("")}</tbody></table></div></details>
+      </div></div>
     </div></div>
     <div class="panel"><div class="panel-header"><h2 data-i18n="Annual archives">Annual archives</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Year">Year</th><th class="text-right" data-i18n="Sales">Sales</th><th class="text-right" data-i18n="Estimated profit">Estimated profit</th><th data-i18n="Archived on">Archived on</th></tr></thead><tbody>${annualRows||`<tr><td colspan="4" class="empty" data-i18n="No annual archives yet">No annual archives yet</td></tr>`}</tbody></table></div></div></div>`;
   container.querySelectorAll("[data-dashboard-detail]").forEach((button)=>{
     button.addEventListener("click",()=>dashboardDetail(button.dataset.dashboardDetail));
+  });
+  container.querySelectorAll("[data-archive-toggle]").forEach((row)=>{
+    row.addEventListener("click",()=>{
+      const button=row.querySelector("button");
+      const detail=row.nextElementSibling;
+      detail.hidden=!detail.hidden;
+      button.setAttribute("aria-expanded",String(!detail.hidden));
+    });
   });
   container.querySelector("#performanceYear").addEventListener("change",(event)=>renderDashboard(container,Number(event.target.value)));
   const archiveButton=container.querySelector("#archiveYear");
