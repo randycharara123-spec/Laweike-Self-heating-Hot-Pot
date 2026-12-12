@@ -188,12 +188,21 @@ function validateDB(value) {
       }
       return {
         year: archive.year, archivedAt: archive.archivedAt,
-        months: archive.months.map((month) => {
+        months: archive.months.map((month, index) => {
           if (!month || typeof month !== "object" || Array.isArray(month) ||
               !Number.isFinite(month.sales) || !Number.isFinite(month.profit)) {
             throw new Error("Invalid annual archive month.");
           }
-          return { sales: month.sales, profit: month.profit };
+          const result = { sales: month.sales, profit: month.profit };
+          if (month.days !== undefined) {
+            if (!Array.isArray(month.days) || month.days.length !== daysInMonth(archive.year, index) ||
+                month.days.some((day) => !day || typeof day !== "object" || Array.isArray(day) ||
+                  !Number.isFinite(day.sales) || !Number.isFinite(day.profit))) {
+              throw new Error("Invalid annual archive days.");
+            }
+            result.days = month.days.map((day) => ({ sales: day.sales, profit: day.profit }));
+          }
+          return result;
         })
       };
     })
@@ -367,6 +376,18 @@ function getMonthlyPerformance(year) {
     return { sales: summary.sales, profit: summary.profit };
   });
 }
+function daysInMonth(year, index) {
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][index];
+}
+function getDailyPerformance(year, month) {
+  const prefix = `${String(year).padStart(4, "0")}-${String(month + 1).padStart(2, "0")}-`;
+  return Array.from({ length: daysInMonth(year, month) }, (_, index) => {
+    const date = `${prefix}${String(index + 1).padStart(2, "0")}`;
+    const summary = getFinancialSummary((recordDate) => recordDate === date);
+    return { sales: summary.sales, profit: summary.profit };
+  });
+}
 function archiveYear(year) {
   if (!Number.isInteger(year) || year < 1 || year >= new Date().getFullYear()) {
     throw new Error("Only completed years can be archived.");
@@ -376,7 +397,9 @@ function archiveYear(year) {
     ...DB,
     annualArchives: [
       ...DB.annualArchives.filter((archive) => archive.year !== year),
-      { year, archivedAt: new Date().toISOString(), months: getMonthlyPerformance(year) }
+      { year, archivedAt: new Date().toISOString(), months: getMonthlyPerformance(year).map((month, index) => ({
+        ...month, days: getDailyPerformance(year, index)
+      })) }
     ]
   };
   try {

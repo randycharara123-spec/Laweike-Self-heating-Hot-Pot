@@ -296,12 +296,17 @@ test("monthly performance applies existing financial rules and archives fixed, r
   assert.deepEqual(JSON.parse(JSON.stringify(months[1])), { sales: 0, profit: 0 });
   context.archiveYear(2020);
   const first = vm.runInContext("JSON.stringify(DB.annualArchives)", context);
+  assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(DB.annualArchives[0].months[0].days[4])", context)),
+    { sales: 100, profit: 60 });
+  assert.equal(vm.runInContext("DB.annualArchives[0].months[1].days.length", context), 29);
   vm.runInContext("DB.invoices[0].total = 210", context);
   assert.equal(vm.runInContext("DB.annualArchives[0].months[0].sales", context), 90);
+  assert.equal(vm.runInContext("DB.annualArchives[0].months[0].days[4].sales", context), 100);
   assert.equal(context.getMonthlyPerformance(2020)[0].sales, 190);
   context.archiveYear(2020);
   assert.equal(vm.runInContext("DB.annualArchives.length", context), 1);
   assert.equal(vm.runInContext("DB.annualArchives[0].months[0].sales", context), 190);
+  assert.equal(vm.runInContext("DB.annualArchives[0].months[0].days[4].sales", context), 200);
   assert.deepEqual(JSON.parse(JSON.stringify(context.validateDB(JSON.parse(vm.runInContext("JSON.stringify(DB)", context))).annualArchives)),
     JSON.parse(vm.runInContext("JSON.stringify(DB.annualArchives)", context)));
   assert.notEqual(first, vm.runInContext("JSON.stringify(DB.annualArchives)", context));
@@ -310,6 +315,10 @@ test("monthly performance applies existing financial rules and archives fixed, r
   invalid.annualArchives.push(invalid.annualArchives[0]);
   assert.throws(() => context.validateDB(invalid), /Duplicate annual archive/);
   invalid.annualArchives.pop();
+  invalid.annualArchives[0].months[1].days.pop();
+  assert.throws(() => context.validateDB(invalid), /Invalid annual archive days/);
+  delete invalid.annualArchives[0].months[1].days;
+  assert.equal(context.validateDB(invalid).annualArchives[0].months[1].days, undefined);
   invalid.annualArchives[0].months.pop();
   assert.throws(() => context.validateDB(invalid), /Invalid annual archive/);
 });

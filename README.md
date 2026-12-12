@@ -56,8 +56,10 @@ sales are paid invoice totals excluding tax, less credit notes; estimated profit
 subtracts item cost and expenses. Receipts do not change these figures or invoice status.
 Numbers are estimates, not an accounting ledger.
 
-Choose a completed year to save a fixed snapshot of its twelve monthly sales and profit
-figures. Archived years appear in the comparison table and their snapshots are shown
+Choose a completed year to save a fixed snapshot of its monthly and daily sales and profit
+figures. Expand an archived year in the comparison table to see its months, then expand
+a month to see every day. Older snapshots contain only monthly figures; refresh one to
+capture daily figures from the current records. Archived snapshots are shown in the chart
 when selected. Later changes to transactions do not alter a snapshot unless **Refresh
 archive** is explicitly confirmed. Archiving does not remove transactions. Archives are
 stored with the database in this browser and included in Utilities backups; clearing
