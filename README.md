@@ -146,6 +146,10 @@ unassigned until edited. The label does not split stock or track transfers betwe
 
 Data is stored in the browser's localStorage. Utilities provides JSON backup import and
 export; imports are validated before replacing current data.
+Utilities shows expenses and product purchases together in one dated list. Invoice OCR
+can read an image locally in the browser and prefill an editable expense form. The OCR
+engine and English model are downloaded on first use; the invoice image is not uploaded.
+OCR requires an internet connection for the initial download.
 The Receipt page supports barcode entry or camera scanning to add products to a sale.
 Select an existing customer and Cash or Credit. Saving assigns a receipt number and
 timestamp, deducts stock, and records the sale in the customer's ledger. Credit increases
