@@ -81,6 +81,53 @@ test("cash sale scans items, deducts stock, and records the receipt and accounti
   assert.throws(() => f.context.validateDB(invalid), /total/);
 });
 
+test("walk-in cash sales from scans and manual product selection persist in the log without an account", () => {
+  const f = setup();
+  f.element("receiptForm").data.customer = "";
+  vm.runInContext('DB.customers = []; DB.products[1].barcode = ""', f.context);
+  f.scan("00123");
+  f.element("receiptProduct").value = vm.runInContext("DB.products[1].id", f.context);
+  f.element("addReceiptProduct").click();
+  f.submit();
+  const receipt = f.saved.receipts[0];
+  assert.equal(receipt.customer, "");
+  assert.equal(receipt.customerId, "");
+  assert.equal(receipt.amount, 35);
+  assert.equal(receipt.items.length, 2);
+  assert.equal(f.saved.products[0].stock, 41);
+  assert.equal(f.saved.products[1].stock, 7);
+  assert.equal(f.context.getCustomerLedger("").entries.length, 0);
+  assert.equal(f.context.getCustomerLedger("Green Market").entries.length, 0);
+  assert.equal(f.context.getFinancialSummary().sales, 35);
+  assert.equal(f.context.summarizeDay(f.saved, receipt.date).expectedCash, 35);
+  assert.equal(f.context.validateDB(JSON.parse(JSON.stringify(f.saved))).receipts[0].customerId, "");
+  f.context.renderReceipts(f.container);
+  assert.match(f.container.innerHTML, /Cash Sales log/);
+  assert.ok(f.container.innerHTML.includes(receipt.number));
+  assert.match(f.container.innerHTML, /Walk-in customer/);
+  assert.match(f.context.formatReceipt(receipt), /Customer: Walk-in customer/);
+
+  const invalid = JSON.parse(JSON.stringify(f.saved));
+  invalid.receipts[0].paymentMethod = "Credit";
+  assert.throws(() => f.context.validateDB(invalid), /customer/i);
+  invalid.receipts[0].paymentMethod = "Cash";
+  invalid.receipts[0].customer = "Green Market";
+  assert.throws(() => f.context.validateDB(invalid), /customer/i);
+});
+
+test("credit sales require a customer and manual product selections must be valid", () => {
+  const f = setup();
+  f.element("receiptProduct").value = "missing";
+  f.element("addReceiptProduct").click();
+  assert.match(f.messages.at(-1), /valid product/);
+  f.scan("00123");
+  f.element("receiptForm").data = { customer: "", paymentMethod: "Credit" };
+  f.submit();
+  assert.match(f.messages.at(-1), /customer for a credit sale/);
+  assert.equal(vm.runInContext("DB.receipts.length", f.context), 0);
+  assert.equal(vm.runInContext("DB.products[0].stock", f.context), 42);
+});
+
 test("credit sale increases the customer balance and enforces credit and stock limits", () => {
   const f = setup();
   f.element("receiptForm").data.paymentMethod = "Credit";

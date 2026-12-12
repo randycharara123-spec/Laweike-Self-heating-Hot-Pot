@@ -16,6 +16,7 @@ test("Sales groups its available pages without Return Sales", () => {
   }
   assert.doesNotMatch(menu, /data-tab="return-sales"/);
   assert.match(menu, /data-tab="receipt" class="nav-item"/);
+  assert.match(menu, /data-i18n="Cash Sales">Cash Sales/);
   assert.match(html, /data-tab="products"/);
 });
 
