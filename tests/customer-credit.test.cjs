@@ -166,6 +166,10 @@ test("customer deletion protects linked records and rolls back failed saves", ()
   assert.match(messages.pop(), /linked records/);
   assert.equal(confirms, 0);
   vm.runInContext("DB.invoices = []", context);
+  vm.runInContext("DB.products[0].customerId = DB.customers[0].id", context);
+  remove.click();
+  assert.match(messages.pop(), /linked records/);
+  vm.runInContext('DB.products[0].customerId = ""', context);
   for (const collection of ["quotations", "creditNotes", "receipts"]) {
     vm.runInContext(`DB.${collection}.push({customer: " GREEN MARKET "})`, context);
     remove.click();

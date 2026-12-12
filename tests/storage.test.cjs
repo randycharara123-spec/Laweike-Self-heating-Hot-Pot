@@ -53,6 +53,19 @@ test("products may omit SKUs while legacy SKUs remain unique", () => {
   assert.equal(restored.products[2].sku, db.products[2].sku);
 });
 
+test("product customer links and optional reorder levels survive backups", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  db.products[0].customerId = db.customers[0].id;
+  db.products[0].reorder = null;
+  const restored = context.validateDB(JSON.parse(JSON.stringify(context.validateDB(db))));
+  assert.equal(restored.products[0].customerId, db.customers[0].id);
+  assert.equal(restored.products[0].reorder, null);
+  assert.equal(restored.products[1].reorder, db.products[1].reorder);
+  db.products[0].customerId = "missing";
+  assert.throws(() => context.validateDB(db), /customer that does not exist/);
+});
+
 test("product locations survive validation and legacy products remain unassigned", () => {
   const context = createContext();
   const db = context.sampleDB();
