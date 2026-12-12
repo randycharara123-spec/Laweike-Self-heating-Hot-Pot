@@ -65,6 +65,11 @@ sales are paid invoice totals excluding tax, less credit notes; estimated profit
 subtracts item cost and expenses. Receipts do not change these figures or invoice status.
 Numbers are estimates, not an accounting ledger.
 
+In Expenses, use **Purchase** to record one product, its quantity, date, and total amount.
+Saving adds the amount to expenses and increases the product's stock with a stock-in
+movement. Purchase amounts are included in estimated profit as expenses in addition to
+the cost of goods sold; this prototype does not implement inventory accounting.
+
 Choose a completed year to save a fixed snapshot of its monthly and daily sales and profit
 figures. Expand an archived year in the comparison table to see its months, then expand
 a month to see every day. Older snapshots contain only monthly figures; refresh one to

@@ -20,7 +20,7 @@
     <p>JSON export and validated import support manual database backup and restore. The database backup includes annual archives but excludes the account, profile, photo, local chat and preferences. Import replaces the current database. Backups and printed documents are separate copies under the user's control.</p>
 
     <h2>Operational behavior</h2>
-    <p>Draft invoices do not affect stock; Sent and Paid invoices deduct it. The customer ledger derives amounts from recorded documents. Receipts are standalone and do not update invoice status; their typed signatures are not verified. Estimated net profit uses paid sales excluding invoice tax, less credit notes, item cost and expenses. Archives are snapshots rather than automatic recalculations.</p>
+    <p>Draft invoices do not affect stock; Sent and Paid invoices deduct it. Purchases recorded in Expenses increase stock and are also included in expenses. The customer ledger derives amounts from recorded documents. Receipts are standalone and do not update invoice status; their typed signatures are not verified. Estimated net profit uses paid sales excluding invoice tax, less credit notes, item cost and expenses, including purchases; this is not inventory accounting. Archives are snapshots rather than automatic recalculations.</p>
     <p>Barcode scanning uses the browser camera with permission and a local decoder. Profile photos and demo-chat messages stay in browser storage; chat is not delivered to other users. Interface dictionaries are fetched from the hosting origin; some translations may fall back to English or be inaccurate.</p>
 
     <h2>Constraints and deployment considerations</h2>
