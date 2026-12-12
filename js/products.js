@@ -47,8 +47,7 @@ document.addEventListener("click", (event) => {
   }
 });
 function editProduct(product) {
-  const p = product || { name: "", category: "", cost: 0, price: 0, stock: 0, reorder: 5 };
-  const categories = ["Pieces", "Carton", "Pack"];
+  const p = product || { name: "", cost: 0, price: 0, stock: 0, reorder: 5 };
   openModal(product ? "Edit product" : "Add product", `
     <form id="productForm" class="form-grid">
       <div class="field"><label data-i18n="Name">Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
@@ -64,36 +63,43 @@ function editProduct(product) {
         <p id="barcodeStatus" class="muted" role="status" data-i18n-live></p>
         <div><button type="button" class="btn btn-secondary btn-sm" id="stopBarcodeScanner" data-i18n="Close scanner">Close scanner</button></div>
       </div>
-      <div class="field"><label for="productCategory" data-i18n="Category">Category</label><select id="productCategory" name="category" required>
-        <option value="" ${p.category ? "disabled" : "selected"} data-i18n="Select category">Select category</option>
-        ${product && p.category && !categories.includes(p.category) ? `<option value="${escapeHTML(p.category)}" selected>${escapeHTML(p.category)}</option>` : ""}
-        ${categories.map((category) => `<option value="${category}" ${p.category === category ? "selected" : ""} data-i18n="${category}">${category}</option>`).join("")}
-      </select></div>
       <div class="field"><label for="productLocation" data-i18n="Location">Location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
         <option value="" ${p.location ? "disabled" : "selected"} data-i18n="${product && !p.location ? "Unassigned" : "Select location"}">${product && !p.location ? "Unassigned" : "Select location"}</option>
         ${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" ${p.location === location ? "selected" : ""} data-i18n="${location}">${location}</option>`).join("")}
       </select></div>
       <div class="field"><label data-i18n="Reorder level">Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
       <div class="field"><label for="productCost" data-i18n="Cost price">Cost price</label><input id="productCost" name="cost" type="number" min="0" step=".01" value="${p.cost}" required></div>
-      <div class="field"><label data-i18n="Standard price">Standard price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
+      <div class="field"><label for="productRetailPrice" data-i18n="Retail Price">Retail Price</label><input id="productRetailPrice" name="retailPrice" type="number" min="0" step=".01" value="${p.retailPrice ?? p.price}" required></div>
       <div class="field"><label for="productPriceA" data-i18n="Price A">Price A</label><input id="productPriceA" name="priceA" type="number" min="0" step=".01" value="${p.priceA ?? ""}"></div>
       <div class="field"><label for="productPriceB" data-i18n="Price B">Price B</label><input id="productPriceB" name="priceB" type="number" min="0" step=".01" value="${p.priceB ?? ""}"></div>
       <div class="field"><label for="productPriceC" data-i18n="Price C">Price C</label><input id="productPriceC" name="priceC" type="number" min="0" step=".01" value="${p.priceC ?? ""}"></div>
-      <div class="field"><label for="productRetailPrice" data-i18n="Retail Price">Retail Price</label><input id="productRetailPrice" name="retailPrice" type="number" min="0" step=".01" value="${p.retailPrice ?? ""}"></div>
-      <div class="field full"><label for="productDescription" data-i18n="Description">Description</label><textarea id="productDescription" name="description">${escapeHTML(p.description || "")}</textarea></div>
       <div class="field"><label for="productPackType" data-i18n="Pack type">Pack type</label><input id="productPackType" name="packType" value="${escapeHTML(p.packType || "")}"></div>
       <div class="field"><label for="productPackSize" data-i18n="Pack size (units)">Pack size (units)</label><input id="productPackSize" name="packSize" type="number" min="1" step="1" value="${p.packSize ?? ""}"></div>
       <div class="field"><label for="productBoxCost" data-i18n="Box cost">Box cost</label><input id="productBoxCost" name="boxCost" type="number" min="0" step=".01" value="${p.boxCost ?? ""}"></div>
-      <div class="field full"><label data-i18n="Additional price tiers">Additional price tiers</label>
-        <div id="productPriceTiers">${(p.priceTiers || []).map(productPriceTierRow).join("")}</div>
-        <div><button type="button" class="btn btn-secondary btn-sm" id="addProductPriceTier" data-i18n="Add price tier">Add price tier</button></div>
-      </div>
+      <div class="field"><label for="productPiecePrice" data-i18n="Price per piece">Price per piece</label><output id="productPiecePrice" aria-live="polite"></output></div>
+      <div class="field"><label for="productCartonPrice" data-i18n="Price per carton">Price per carton</label><output id="productCartonPrice" aria-live="polite"></output></div>
+      <p class="muted field full" data-i18n="Carton price is the retail price per piece multiplied by the number of pieces in the carton.">Carton price is the retail price per piece multiplied by the number of pieces in the carton.</p>
     </form>`,
     `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="saveProductBtn" data-i18n="Save">Save</button>`);
   const form = document.getElementById("productForm");
-  const tiers = document.getElementById("productPriceTiers");
   const barcode = document.getElementById("productBarcode");
   const matches = document.getElementById("productBarcodeMatches");
+  const retailPrice = document.getElementById("productRetailPrice");
+  const packType = document.getElementById("productPackType");
+  const packSize = document.getElementById("productPackSize");
+  const piecePrice = document.getElementById("productPiecePrice");
+  const cartonPrice = document.getElementById("productCartonPrice");
+  const updateUnitPrices = () => {
+    const price = Number(retailPrice.value);
+    const size = Number(packSize.value);
+    const validPrice = retailPrice.value.trim() !== "" && Number.isFinite(price) && price >= 0;
+    const validPack = packType.value.trim() && Number.isSafeInteger(size) && size > 0;
+    const total = price * size;
+    piecePrice.textContent = validPrice ? money(price) : "—";
+    cartonPrice.textContent = validPrice && validPack && Number.isFinite(total) ? money(total) : "—";
+  };
+  [retailPrice, packType, packSize].forEach((input) => input.addEventListener("input", updateUnitPrices));
+  updateUnitPrices();
   barcode.addEventListener("input", () => {
     const value = barcode.value.trim();
     const found = value ? DB.products.filter((item) => item.id !== product?.id && item.barcode?.trim() === value) : [];
@@ -109,43 +115,23 @@ function editProduct(product) {
     if (!match) { toast("Product not found.", "error"); return; }
     if (confirm(uiTranslate("Discard current product form and open the existing product?"))) editProduct(match);
   });
-  document.getElementById("addProductPriceTier").addEventListener("click", () => {
-    tiers.insertAdjacentHTML("beforeend", productPriceTierRow());
-    tiers.lastElementChild.querySelector(".tier-name").focus();
-  });
-  tiers.addEventListener("click", (event) => {
-    const remove = event.target.closest("[data-remove-tier]");
-    if (remove) remove.closest(".product-price-tier").remove();
-  });
   setupProductBarcodeScanner(form);
   document.getElementById("saveProductBtn").addEventListener("click", () => {
     if (!form.reportValidity()) return;
     const data = Object.fromEntries(new FormData(form));
-    data.cost = Number(data.cost); data.price = Number(data.price); data.reorder = Number(data.reorder);
+    data.cost = Number(data.cost); data.retailPrice = Number(data.retailPrice);
+    data.price = data.retailPrice; data.reorder = Number(data.reorder);
     if (product) delete data.stock;
     else data.stock = 0;
-    for (const field of ["priceA", "priceB", "priceC", "retailPrice"]) {
+    for (const field of ["priceA", "priceB", "priceC"]) {
       data[field] = data[field] === "" ? null : Number(data[field]);
     }
     data.packSize = data.packSize === "" ? null : Number(data.packSize);
     data.boxCost = data.boxCost === "" ? null : Number(data.boxCost);
-    data.barcode = data.barcode.trim(); data.description = data.description.trim(); data.packType = data.packType.trim();
-    data.priceTiers = Array.from(tiers.querySelectorAll(".product-price-tier"), (row) => ({
-      name: row.querySelector(".tier-name").value.trim(), price: Number(row.querySelector(".tier-price").value)
-    }));
+    data.barcode = data.barcode.trim(); data.packType = data.packType.trim();
     data.name = data.name.trim();
-    data.category = data.category.trim();
-    if (!data.name || !data.category) {
-      toast("Name and category are required.", "error");
-      return;
-    }
-    if (!categories.includes(data.category) && (!product || data.category !== product.category)) {
-      toast("Choose a valid product category.", "error");
-      return;
-    }
-    const tierNames = data.priceTiers.map((tier) => tier.name.toLowerCase());
-    if (tierNames.some((name) => !name) || new Set(tierNames).size !== tierNames.length) {
-      toast("Price tier names must be nonempty and unique.", "error");
+    if (!data.name) {
+      toast("Product name is required.", "error");
       return;
     }
     const previous = DB;
@@ -160,12 +146,4 @@ function editProduct(product) {
     }
     closeModal(); navigate("products"); toast("Product saved", "success");
   });
-}
-
-function productPriceTierRow(tier = { name: "", price: "" }) {
-  return `<div class="product-price-tier">
-    <input class="tier-name" aria-label="Price tier name" data-i18n-aria-label="Price tier name" placeholder="Tier name" data-i18n-placeholder="Tier name" required value="${escapeHTML(tier.name)}">
-    <input class="tier-price" aria-label="Price tier amount" data-i18n-aria-label="Price tier amount" placeholder="Price" data-i18n-placeholder="Price" type="number" min="0" step=".01" required value="${escapeHTML(tier.price)}">
-    <button type="button" class="btn btn-secondary btn-sm" data-remove-tier aria-label="Remove price tier" data-i18n-aria-label="Remove price tier" data-i18n="Remove">Remove</button>
-  </div>`;
 }

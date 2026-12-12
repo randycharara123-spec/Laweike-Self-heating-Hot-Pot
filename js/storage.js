@@ -94,7 +94,7 @@ function validateDB(value) {
         throw new Error(`Invalid product location in ${p.id || "backup"}.`);
       }
       return {
-        id: text(p, "id"), sku: text(p, "sku", false), name: text(p, "name"), category: text(p, "category"),
+        id: text(p, "id"), sku: text(p, "sku", false), name: text(p, "name"), category: text(p, "category", false),
         location, cost: number(p, "cost"), price: number(p, "price"),
         stock: number(p, "stock", { integer: true }), reorder: number(p, "reorder", { integer: true })
       };

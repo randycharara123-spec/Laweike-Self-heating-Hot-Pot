@@ -109,18 +109,21 @@ win percentage. Discount and tax are percentages, applied in that order, with ea
 rounded to cents. Invoice lines do not use product barcodes, pack details, or additional
 price tiers; All Quant shows the product's current stock in the single inventory pool.
 
-Products support an optional barcode, description, pack type and size, box cost, and
-additional named price tiers. These are stored in backups; invoices continue to use the
-standard price, and pack details do not change stock or cost calculations. The camera
+Products support an optional barcode, pack type and size, and box cost. Retail Price is
+the price per piece and becomes the default price for future invoice lines after a product
+is saved. For older products without a retail price, the form initially uses their existing
+standard price. Entering a pack type and the number of pieces per carton displays the
+carton price as retail price multiplied by pack size; this display does not change stock,
+cost, or invoice quantities. Existing categories, descriptions, and additional price tiers
+remain in backups even though they are no longer editable in the product form. The camera
 scanner requires HTTPS (or localhost) and camera permission; barcodes can also be entered
 manually. On the Products page, search by name, SKU, category, or barcode; the scanner
 fills the search field and filters the list. In the product form, entering or scanning
 an exact barcode shows matching existing products; opening a match requires confirmation
 before replacing the current form. Existing SKUs remain searchable and are retained in
 backups, but new products do not require one. Accounts can be filtered by customer name.
-Product categories can be Pieces, Carton, or Pack; existing categories remain unchanged
-unless edited. Products also store optional Price A, Price B, Price C, and Retail Price
-alongside cost and the standard invoice price. New products start with zero stock; use
+Existing product categories remain searchable. Products also store optional Price A,
+Price B, and Price C alongside cost and Retail Price. New products start with zero stock; use
 Warehouse stock movements to record inventory.
 Customer records can also store a type, optional credit limit, and credit permission;
 sent invoices require credit permission and a limit, and cannot push the customer's
