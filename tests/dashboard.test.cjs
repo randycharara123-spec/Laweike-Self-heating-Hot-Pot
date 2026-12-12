@@ -35,8 +35,14 @@ test("dashboard exposes metric details without recent invoices or a low-stock pa
   assert.doesNotMatch(container.innerHTML, /data-i18n="Low stock"|data-edit-product=/);
   assert.doesNotMatch(container.innerHTML, /data-dashboard-detail="(?:outstanding|drafts)"/);
   assert.equal((container.innerHTML.match(/class="card dashboard-card"/g) || []).length, 5);
+  assert.deepEqual([...container.innerHTML.matchAll(/data-dashboard-detail="([^"]+)"/g)].map((match) => match[1]),
+    ["sales", "profit", "stock", "cost", "expenses"]);
+  assert.match(container.innerHTML, /data-dashboard-detail="sales"[^]*?data-i18n="Net Sales">Net Sales/);
   assert.match(container.innerHTML, /data-dashboard-detail="profit"[^]*?Net profit \(estimated\)<\/span><span class="card-value positive">\$35\.00<\/span>/);
   assert.equal((container.innerHTML.match(/class="chart-month"/g) || []).length, 12);
+  assert.equal((container.innerHTML.match(/class="chart-bar sales /g) || []).length, 12);
+  assert.equal((container.innerHTML.match(/class="chart-bar profit /g) || []).length, 12);
+  assert.match(container.innerHTML, /<details class="monthly-figures"><summary data-i18n="View monthly figures">/);
   detail.click();
   assert.equal(modal.title, "Stock value");
   assert.match(modal.body, /Cooking Oil 2L/);
@@ -46,4 +52,31 @@ test("dashboard exposes metric details without recent invoices or a low-stock pa
   assert.match(modal.body, /\$85\.00/);
   assert.match(modal.body, /-?\$30\.00/);
   assert.match(modal.body, /-?\$20\.00/);
+  detail.dataset.dashboardDetail = "sales";
+  detail.click();
+  assert.equal(modal.title, "Net Sales");
+});
+
+test("monthly bars share a zero baseline and scale positive and negative values", () => {
+  const context = vm.createContext({
+    console, localStorage: { getItem() { return null; } },
+    document: { addEventListener() {}, querySelectorAll() { return []; } },
+    window: { addEventListener() {} }, location: { hash: "" }
+  });
+  const js = path.join(__dirname, "../js");
+  vm.runInContext(fs.readFileSync(path.join(js, "storage.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(js, "app.js"), "utf8"), context);
+  context.getMonthlyPerformance = () => [{ sales: 80, profit: -40 }, ...Array.from({ length: 11 }, () => ({ sales: 0, profit: 0 }))];
+  const container = {
+    innerHTML: "",
+    querySelectorAll() { return []; },
+    querySelector(selector) { return selector === "#performanceYear" ? { addEventListener() {} } : null; }
+  };
+  context.renderDashboard(container, 2024);
+  const zero = Number(container.innerHTML.match(/--chart-zero:([\d.]+)%/)[1]);
+  const sales = Number(container.innerHTML.match(/class="chart-bar sales above" style="height:([\d.]+)%"/)[1]);
+  const profit = Number(container.innerHTML.match(/class="chart-bar profit below" style="height:([\d.]+)%"/)[1]);
+  assert.ok(Math.abs(zero - 100 / 3) < 1e-10);
+  assert.ok(Math.abs(sales - 200 / 3) < 1e-10);
+  assert.ok(Math.abs(profit - 100 / 3) < 1e-10);
 });

@@ -86,19 +86,25 @@ button, input, select, textarea { font: inherit; }
 .dashboard-card:hover, .dashboard-card:focus-visible { border-color: var(--primary); }
 .dashboard-controls, .chart-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .dashboard-controls select { width: auto; }
+.monthly-performance .panel-body { padding: 12px 16px; }
+.monthly-performance .panel-body > p { margin: 8px 0; font-size: 13px; }
 .chart-legend { margin-bottom: 8px; font-size: 13px; }
 .legend-swatch { display: inline-block; width: 12px; height: 12px; margin-inline-end: 5px; }
 .legend-swatch.sales, .chart-bar.sales { background: var(--primary); }
 .legend-swatch.profit, .chart-bar.profit { background: var(--green); }
 .chart-scroll { overflow-x: auto; }
-.monthly-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; min-width: 480px; margin-bottom: 16px; }
+.monthly-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; min-width: 360px; }
 .chart-month { min-width: 0; text-align: center; font-size: 12px; }
-.chart-bars { display: flex; height: 160px; border-bottom: 1px solid var(--border); }
-.chart-track { position: relative; flex: 1; border-top: 1px solid transparent; }
-.chart-track::before { content: ""; position: absolute; top: 50%; width: 100%; border-top: 1px solid var(--border-strong); }
+.chart-bars { display: flex; justify-content: center; height: 144px; }
+.chart-track { position: relative; flex: 1; max-width: 22px; }
+.chart-track::before { content: ""; position: absolute; inset-inline-start: 0; bottom: var(--chart-zero); width: 100%; border-top: 1px solid var(--border-strong); }
 .chart-bar { position: absolute; inset-inline: 2px; min-height: 0; }
-.chart-bar.above { bottom: 50%; }
-.chart-bar.below { top: 50%; }
+.chart-bar.above { bottom: var(--chart-zero); }
+.chart-bar.below { top: calc(100% - var(--chart-zero)); }
+.monthly-figures { margin-top: 8px; font-size: 13px; }
+.monthly-figures summary { cursor: pointer; color: var(--primary-dark); font-weight: 700; }
+.monthly-figures .table-wrap { margin-top: 8px; }
+[data-theme="dark"] .monthly-figures summary { color: #a5b4fc; }
 .positive { color: var(--green); } .negative { color: var(--red); }
 .panel { margin-bottom: 18px; overflow: hidden; }
 .panel-header { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 12px 16px; border-bottom: 1px solid var(--border); }

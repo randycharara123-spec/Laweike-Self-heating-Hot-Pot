@@ -49,9 +49,9 @@ currently appear in English.
 ## Dashboard and annual archives
 
 Select a dashboard figure to inspect its contributing records. Net profit (estimated) is
-paid sales excluding tax, less credit notes, cost of goods sold, and expenses. Recent
-invoices are ordered by invoice date, newest first. The
-monthly chart and its accessible table use invoice, credit-note, and expense dates:
+paid sales excluding tax, less credit notes, cost of goods sold, and expenses. Net Sales
+is paid sales excluding tax, less credit notes. The monthly chart and its expandable table
+use invoice, credit-note, and expense dates:
 sales are paid invoice totals excluding tax, less credit notes; estimated profit also
 subtracts item cost and expenses. Receipts do not change these figures or invoice status.
 Numbers are estimates, not an accounting ledger.

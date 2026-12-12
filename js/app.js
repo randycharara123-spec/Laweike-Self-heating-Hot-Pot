@@ -10,7 +10,7 @@ function dashboardDetail(type) {
   const financials=getFinancialSummary();
   const paid=DB.invoices.filter((invoice)=>invoice.status==="Paid");
   const details = {
-    sales: { title: "Paid sales, net of credits", rows: [
+    sales: { title: "Net Sales", rows: [
       ...paid.map((i)=>[i.date, i.number, i.total-(i.taxAmount||0)]),
       ...DB.creditNotes.map((c)=>[c.date, c.number, -c.amount])
     ] },
@@ -45,7 +45,11 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
   }
   const archive=DB.annualArchives.find((entry)=>entry.year===selectedYear);
   const months=archive ? archive.months : getMonthlyPerformance(selectedYear);
-  const max=Math.max(1, ...months.flatMap((month)=>[Math.abs(month.sales), Math.abs(month.profit)]));
+  const values=months.flatMap((month)=>[month.sales, month.profit]);
+  const max=Math.max(0, ...values);
+  const min=Math.min(0, ...values);
+  const range=max-min || 1;
+  const zero=(-min/range)*100;
   const annualRows=DB.annualArchives.slice().sort((a,b)=>b.year-a.year).map((entry)=>{
     const sales=entry.months.reduce((sum,month)=>sum+month.sales,0);
     const profit=entry.months.reduce((sum,month)=>sum+month.profit,0);
@@ -53,21 +57,21 @@ function renderDashboard(container, selectedYear = new Date().getFullYear()) {
   }).join("");
   container.innerHTML=`
     <div class="cards-grid dashboard-metrics">
-      <button type="button" class="card dashboard-card" data-dashboard-detail="sales"><span class="card-label" data-i18n="Paid sales, net of credits">Paid sales, net of credits</span><span class="card-value positive">${money(financials.sales)}</span></button>
-      <button type="button" class="card dashboard-card" data-dashboard-detail="stock"><span class="card-label" data-i18n="Stock value">Stock value</span><span class="card-value">${money(stockValue)}</span></button>
-      <button type="button" class="card dashboard-card" data-dashboard-detail="expenses"><span class="card-label" data-i18n="Expenses">Expenses</span><span class="card-value negative">${money(financials.expenses)}</span></button>
-      <button type="button" class="card dashboard-card" data-dashboard-detail="cost"><span class="card-label" data-i18n="Cost of goods sold">Cost of goods sold</span><span class="card-value">${money(financials.costOfGoods)}</span></button>
+      <button type="button" class="card dashboard-card" data-dashboard-detail="sales"><span class="card-label" data-i18n="Net Sales">Net Sales</span><span class="card-value positive">${money(financials.sales)}</span></button>
       <button type="button" class="card dashboard-card" data-dashboard-detail="profit"><span class="card-label" data-i18n="Net profit (estimated)">Net profit (estimated)</span><span class="card-value ${financials.profit>=0?"positive":"negative"}">${money(financials.profit)}</span></button>
+      <button type="button" class="card dashboard-card" data-dashboard-detail="stock"><span class="card-label" data-i18n="Stock value">Stock value</span><span class="card-value">${money(stockValue)}</span></button>
+      <button type="button" class="card dashboard-card" data-dashboard-detail="cost"><span class="card-label" data-i18n="Cost of goods sold">Cost of goods sold</span><span class="card-value">${money(financials.costOfGoods)}</span></button>
+      <button type="button" class="card dashboard-card" data-dashboard-detail="expenses"><span class="card-label" data-i18n="Expenses">Expenses</span><span class="card-value negative">${money(financials.expenses)}</span></button>
     </div>
-    <div class="panel"><div class="panel-header"><h2 data-i18n="Monthly sales and profit">Monthly sales and profit</h2></div><div class="panel-body">
+    <div class="panel monthly-performance"><div class="panel-header"><h2 data-i18n="Monthly sales and profit">Monthly sales and profit</h2></div><div class="panel-body">
       <div class="dashboard-controls"><label for="performanceYear" data-i18n="Year">Year</label>
       <select id="performanceYear">${[...years].sort((a,b)=>b-a).map((year)=>`<option value="${year}" ${year===selectedYear?"selected":""}>${year}</option>`).join("")}</select>
       ${selectedYear<currentYear ? `<button type="button" class="btn btn-secondary" id="archiveYear" data-i18n="${archive?"Refresh archive":"Archive year"}">${archive?"Refresh archive":"Archive year"}</button>` : ""}
       <span class="muted" data-i18n="${archive?"Archived snapshot":"Live data"}">${archive?"Archived snapshot":"Live data"}</span></div>
       <p class="muted" data-i18n="Sales exclude invoice tax and subtract credit notes. Profit also subtracts cost of goods sold and expenses.">Sales exclude invoice tax and subtract credit notes. Profit also subtracts cost of goods sold and expenses.</p>
       <div class="chart-legend"><span><i class="legend-swatch sales"></i><span data-i18n="Sales">Sales</span></span><span><i class="legend-swatch profit"></i><span data-i18n="Estimated profit">Estimated profit</span></span></div>
-      <div class="chart-scroll"><div class="monthly-chart" aria-hidden="true">${months.map((month,index)=>`<div class="chart-month"><div class="chart-bars">${["sales","profit"].map((key)=>`<div class="chart-track"><span class="chart-bar ${key} ${month[key]<0?"below":"above"}" style="height:${Math.abs(month[key])/max*50}%"></span></div>`).join("")}</div><span>${index+1}</span></div>`).join("")}</div></div>
-      <div class="table-wrap"><table><thead><tr><th data-i18n="Month">Month</th><th class="text-right" data-i18n="Sales">Sales</th><th class="text-right" data-i18n="Estimated profit">Estimated profit</th></tr></thead><tbody>${months.map((month,index)=>`<tr><td data-i18n="${DASHBOARD_MONTHS[index]}">${DASHBOARD_MONTHS[index]}</td><td class="text-right">${money(month.sales)}</td><td class="text-right">${money(month.profit)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="chart-scroll"><div class="monthly-chart" style="--chart-zero:${zero}%" aria-hidden="true">${months.map((month,index)=>`<div class="chart-month"><div class="chart-bars">${["sales","profit"].map((key)=>`<div class="chart-track"><span class="chart-bar ${key} ${month[key]<0?"below":"above"}" style="height:${Math.abs(month[key])/range*100}%"></span></div>`).join("")}</div><span>${index+1}</span></div>`).join("")}</div></div>
+      <details class="monthly-figures"><summary data-i18n="View monthly figures">View monthly figures</summary><div class="table-wrap"><table><thead><tr><th data-i18n="Month">Month</th><th class="text-right" data-i18n="Sales">Sales</th><th class="text-right" data-i18n="Estimated profit">Estimated profit</th></tr></thead><tbody>${months.map((month,index)=>`<tr><td data-i18n="${DASHBOARD_MONTHS[index]}">${DASHBOARD_MONTHS[index]}</td><td class="text-right">${money(month.sales)}</td><td class="text-right">${money(month.profit)}</td></tr>`).join("")}</tbody></table></div></details>
     </div></div>
     <div class="panel"><div class="panel-header"><h2 data-i18n="Annual archives">Annual archives</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Year">Year</th><th class="text-right" data-i18n="Sales">Sales</th><th class="text-right" data-i18n="Estimated profit">Estimated profit</th><th data-i18n="Archived on">Archived on</th></tr></thead><tbody>${annualRows||`<tr><td colspan="4" class="empty" data-i18n="No annual archives yet">No annual archives yet</td></tr>`}</tbody></table></div></div></div>`;
   container.querySelectorAll("[data-dashboard-detail]").forEach((button)=>{
