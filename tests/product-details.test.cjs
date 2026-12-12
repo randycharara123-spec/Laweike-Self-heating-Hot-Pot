@@ -10,7 +10,8 @@ test("product details and multiple tiers save and edit without changing standard
   let message;
   const form = {
     data: {
-      sku: "T-1", name: "Test", category: "General", cost: "1", price: "4", stock: "12", reorder: "1",
+      sku: "T-1", name: "Test", category: "Pieces", cost: "1", price: "4", stock: "12", reorder: "1",
+      priceA: "3.25", priceB: "3.5", priceC: "0", retailPrice: "5.75",
       barcode: "001234", description: "Description", packType: "Box", packSize: "12", boxCost: "10.5"
     },
     reportValidity: () => true
@@ -43,6 +44,9 @@ test("product details and multiple tiers save and edit without changing standard
   context.closeModal = () => {};
   context.toast = (text) => { message = text; };
   context.editProduct();
+  assert.doesNotMatch(body, /name="stock"|Opening stock/);
+  assert.match(body, /<select id="productCategory" name="category" required>/);
+  for (const category of ["Pieces", "Carton", "Pack"]) assert.match(body, new RegExp(`value="${category}"`));
   rows[1].name = " retail ";
   saveButton.click();
   assert.match(message, /unique/);
@@ -54,9 +58,29 @@ test("product details and multiple tiers save and edit without changing standard
   assert.equal(product.packSize, 12);
   assert.equal(product.boxCost, 10.5);
   assert.equal(product.price, 4);
+  assert.equal(product.cost, 1);
+  assert.equal(product.stock, 0);
+  assert.equal(product.category, "Pieces");
+  assert.deepEqual([product.priceA, product.priceB, product.priceC, product.retailPrice], [3.25, 3.5, 0, 5.75]);
   assert.deepEqual(product.priceTiers, [{ name: "Retail", price: 3.5 }, { name: "Wholesale", price: 2.5 }]);
   context.editProduct(vm.runInContext("DB.products.at(-1)", context));
   assert.match(body, /value="001234"/);
   assert.match(body, /value="Wholesale"/);
   assert.match(body, /value="2.5"/);
+  assert.match(body, /name="retailPrice"[^>]*value="5.75"/);
+  vm.runInContext("DB.products.at(-1).stock = 19", context);
+  form.data.priceA = "2.75";
+  form.data.priceB = "";
+  saveButton.click();
+  assert.equal(saved.products.at(-1).stock, 19);
+  assert.equal(saved.products.at(-1).priceA, 2.75);
+  assert.equal(saved.products.at(-1).priceB, null);
+  const legacy = vm.runInContext("DB.products[0]", context);
+  context.editProduct(legacy);
+  assert.match(body, /value="Groceries" selected/);
+  form.data = { ...form.data, sku: legacy.sku, name: legacy.name, category: legacy.category, location: "",
+    cost: String(legacy.cost), price: String(legacy.price), reorder: String(legacy.reorder) };
+  saveButton.click();
+  assert.equal(saved.products[0].category, "Groceries");
+  assert.equal(saved.products[0].stock, legacy.stock);
 });

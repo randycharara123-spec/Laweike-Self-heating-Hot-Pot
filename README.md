@@ -104,6 +104,10 @@ standard price, and pack details do not change stock or cost calculations. The c
 scanner requires HTTPS (or localhost) and camera permission; barcodes can also be entered
 manually. On the Products page, search by name, SKU, category, or barcode; the scanner
 fills the search field and filters the list. Accounts can be filtered by customer name.
+Product categories can be Pieces, Carton, or Pack; existing categories remain unchanged
+unless edited. Products also store optional Price A, Price B, Price C, and Retail Price
+alongside cost and the standard invoice price. New products start with zero stock; use
+Warehouse stock movements to record inventory.
 Customer records can also store a type, optional credit limit, and credit permission;
 sent invoices require credit permission and a limit, and cannot push the customer's
 balance above that limit. Draft and paid invoices do not add unpaid credit exposure.

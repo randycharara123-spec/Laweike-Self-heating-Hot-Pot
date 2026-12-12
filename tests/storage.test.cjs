@@ -57,6 +57,26 @@ test("product locations survive validation and legacy products remain unassigned
   assert.throws(() => context.validateDB(db), /Invalid product location/);
 });
 
+test("product prices persist through backups and legacy prices remain unset", () => {
+  const context = createContext();
+  const db = context.sampleDB();
+  Object.assign(db.products[0], { priceA: 5.25, priceB: 0, priceC: 6, retailPrice: 7.5 });
+  const restored = context.validateDB(JSON.parse(JSON.stringify(context.validateDB(db))));
+  assert.deepEqual(
+    [restored.products[0].priceA, restored.products[0].priceB, restored.products[0].priceC, restored.products[0].retailPrice],
+    [5.25, 0, 6, 7.5]
+  );
+  assert.deepEqual(
+    [restored.products[1].priceA, restored.products[1].priceB, restored.products[1].priceC, restored.products[1].retailPrice],
+    [null, null, null, null]
+  );
+  for (const field of ["priceA", "priceB", "priceC", "retailPrice"]) {
+    const invalid = context.sampleDB();
+    invalid.products[0][field] = -1;
+    assert.throws(() => context.validateDB(invalid), /Invalid/);
+  }
+});
+
 test("receipt records survive validation and older backups remain compatible", () => {
   const context = createContext();
   const db = context.sampleDB();

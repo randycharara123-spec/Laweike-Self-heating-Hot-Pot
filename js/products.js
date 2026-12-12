@@ -47,20 +47,28 @@ document.addEventListener("click", (event) => {
   }
 });
 function editProduct(product) {
-  const p = product || { sku: "", name: "", category: "General", cost: 0, price: 0, stock: 0, reorder: 5 };
+  const p = product || { sku: "", name: "", category: "", cost: 0, price: 0, stock: 0, reorder: 5 };
+  const categories = ["Pieces", "Carton", "Pack"];
   openModal(product ? "Edit product" : "Add product", `
     <form id="productForm" class="form-grid">
       <div class="field"><label>SKU</label><input name="sku" required value="${escapeHTML(p.sku)}"></div>
       <div class="field"><label data-i18n="Name">Name</label><input name="name" required value="${escapeHTML(p.name)}"></div>
-      <div class="field"><label data-i18n="Category">Category</label><input name="category" required value="${escapeHTML(p.category)}"></div>
+      <div class="field"><label for="productCategory" data-i18n="Category">Category</label><select id="productCategory" name="category" required>
+        <option value="" ${p.category ? "disabled" : "selected"} data-i18n="Select category">Select category</option>
+        ${product && p.category && !categories.includes(p.category) ? `<option value="${escapeHTML(p.category)}" selected>${escapeHTML(p.category)}</option>` : ""}
+        ${categories.map((category) => `<option value="${category}" ${p.category === category ? "selected" : ""} data-i18n="${category}">${category}</option>`).join("")}
+      </select></div>
       <div class="field"><label for="productLocation" data-i18n="Location">Location</label><select id="productLocation" name="location" ${product && !p.location ? "" : "required"}>
         <option value="" ${p.location ? "disabled" : "selected"} data-i18n="${product && !p.location ? "Unassigned" : "Select location"}">${product && !p.location ? "Unassigned" : "Select location"}</option>
         ${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" ${p.location === location ? "selected" : ""} data-i18n="${location}">${location}</option>`).join("")}
       </select></div>
       <div class="field"><label data-i18n="Reorder level">Reorder level</label><input name="reorder" type="number" min="0" value="${p.reorder}"></div>
-      <div class="field"><label data-i18n="Cost">Cost</label><input name="cost" type="number" min="0" step=".01" value="${p.cost}"></div>
+      <div class="field"><label for="productCost" data-i18n="Cost price">Cost price</label><input id="productCost" name="cost" type="number" min="0" step=".01" value="${p.cost}" required></div>
       <div class="field"><label data-i18n="Standard price">Standard price</label><input name="price" type="number" min="0" step=".01" value="${p.price}"></div>
-      <div class="field"><label data-i18n="Opening stock">Opening stock</label><input name="stock" type="number" min="0" value="${p.stock}"></div>
+      <div class="field"><label for="productPriceA" data-i18n="Price A">Price A</label><input id="productPriceA" name="priceA" type="number" min="0" step=".01" value="${p.priceA ?? ""}"></div>
+      <div class="field"><label for="productPriceB" data-i18n="Price B">Price B</label><input id="productPriceB" name="priceB" type="number" min="0" step=".01" value="${p.priceB ?? ""}"></div>
+      <div class="field"><label for="productPriceC" data-i18n="Price C">Price C</label><input id="productPriceC" name="priceC" type="number" min="0" step=".01" value="${p.priceC ?? ""}"></div>
+      <div class="field"><label for="productRetailPrice" data-i18n="Retail Price">Retail Price</label><input id="productRetailPrice" name="retailPrice" type="number" min="0" step=".01" value="${p.retailPrice ?? ""}"></div>
       <div class="field"><label for="productBarcode" data-i18n="Barcode">Barcode</label><div class="barcode-input">
         <input id="productBarcode" name="barcode" value="${escapeHTML(p.barcode || "")}">
         <button type="button" class="btn btn-secondary" id="scanProductBarcode" aria-label="Scan barcode with camera" data-i18n-aria-label="Scan barcode with camera" title="Scan barcode with camera" data-i18n-title="Scan barcode with camera">
@@ -96,7 +104,12 @@ function editProduct(product) {
   document.getElementById("saveProductBtn").addEventListener("click", () => {
     if (!form.reportValidity()) return;
     const data = Object.fromEntries(new FormData(form));
-    data.cost = Number(data.cost); data.price = Number(data.price); data.stock = Number(data.stock); data.reorder = Number(data.reorder);
+    data.cost = Number(data.cost); data.price = Number(data.price); data.reorder = Number(data.reorder);
+    if (product) delete data.stock;
+    else data.stock = 0;
+    for (const field of ["priceA", "priceB", "priceC", "retailPrice"]) {
+      data[field] = data[field] === "" ? null : Number(data[field]);
+    }
     data.packSize = data.packSize === "" ? null : Number(data.packSize);
     data.boxCost = data.boxCost === "" ? null : Number(data.boxCost);
     data.barcode = data.barcode.trim(); data.description = data.description.trim(); data.packType = data.packType.trim();
@@ -108,6 +121,10 @@ function editProduct(product) {
     data.category = data.category.trim();
     if (!data.sku || !data.name || !data.category) {
       toast("SKU, name, and category are required.", "error");
+      return;
+    }
+    if (!categories.includes(data.category) && (!product || data.category !== product.category)) {
+      toast("Choose a valid product category.", "error");
       return;
     }
     const tierNames = data.priceTiers.map((tier) => tier.name.toLowerCase());

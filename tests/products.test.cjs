@@ -8,8 +8,8 @@ test("product location is saved, displayed, and retained when editing", () => {
   let modalBody;
   let persisted;
   const form = {
-    data: { sku: "SKU-004", name: "Test", category: "General", cost: "1", price: "2", stock: "3", reorder: "1", location: "Warehouse",
-      barcode: "", description: "", packType: "", packSize: "", boxCost: "" },
+    data: { sku: "SKU-004", name: "Test", category: "Pieces", cost: "1", price: "2", stock: "3", reorder: "1", location: "Warehouse",
+      priceA: "", priceB: "", priceC: "", retailPrice: "", barcode: "", description: "", packType: "", packSize: "", boxCost: "" },
     reportValidity: () => true
   };
   const saveButton = { addEventListener(type, handler) { this[type] = handler; } };
@@ -37,6 +37,7 @@ test("product location is saved, displayed, and retained when editing", () => {
   assert.match(modalBody, /value="Warehouse"/);
   saveButton.click();
   assert.equal(persisted.products.at(-1).location, "Warehouse");
+  assert.equal(persisted.products.at(-1).stock, 0);
   assert.match(context.productRows("Test"), /<td[^>]*>Warehouse<\/td>/);
   const product = vm.runInContext("DB.products.at(-1)", context);
   context.editProduct(product);

@@ -219,7 +219,11 @@ function validateDB(value) {
       barcode: text(p, "barcode", false), description: text(p, "description", false),
       packType: text(p, "packType", false),
       packSize: p.packSize == null ? null : number(p, "packSize", { minimum: 1, integer: true }),
-      boxCost: p.boxCost == null ? null : number(p, "boxCost"), priceTiers
+      boxCost: p.boxCost == null ? null : number(p, "boxCost"), priceTiers,
+      priceA: p.priceA == null ? null : number(p, "priceA"),
+      priceB: p.priceB == null ? null : number(p, "priceB"),
+      priceC: p.priceC == null ? null : number(p, "priceC"),
+      retailPrice: p.retailPrice == null ? null : number(p, "retailPrice")
     });
   });
   normalized.invoices.forEach((invoice) => invoice.items.forEach((item) => {

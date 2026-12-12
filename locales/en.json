@@ -326,5 +326,15 @@
   "Enable credit for this customer before saving a sent invoice.": "Enable credit for this customer before saving a sent invoice.",
   "Set a credit limit for this customer before saving a sent invoice.": "Set a credit limit for this customer before saving a sent invoice.",
   "Customer credit balance is outside the supported range.": "Customer credit balance is outside the supported range.",
-  "Invoice would exceed the customer's credit limit.": "Invoice would exceed the customer's credit limit."
+  "Invoice would exceed the customer's credit limit.": "Invoice would exceed the customer's credit limit.",
+  "Select category": "Select category",
+  "Pieces": "Pieces",
+  "Carton": "Carton",
+  "Pack": "Pack",
+  "Cost price": "Cost price",
+  "Price A": "Price A",
+  "Price B": "Price B",
+  "Price C": "Price C",
+  "Retail Price": "Retail Price",
+  "Choose a valid product category.": "Choose a valid product category."
 }
