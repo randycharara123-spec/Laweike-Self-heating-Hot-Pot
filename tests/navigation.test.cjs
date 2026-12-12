@@ -9,7 +9,13 @@ const root = path.join(__dirname, "..");
 test("Sales groups its available pages with the Return Sales navigation label", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const menu = html.match(/<details id="salesMenu"[\s\S]*?<\/details>/)[0];
-  assert.match(menu, /<summary[^>]*>[\s\S]*?Sales<\/span><\/summary>/);
+  assert.match(menu, /<summary[^>]*><i data-lucide="chevron-right" class="sales-expand-icon" aria-hidden="true"><\/i><i data-lucide="shopping-bag"><\/i><span data-i18n="Sales">Sales<\/span><\/summary>/);
+  const salesLinks = [...menu.matchAll(/<a[^>]*data-tab="([^"]+)"[^>]*>[\s\S]*?<span[^>]*>([^<]+)<\/span><\/a>/g)]
+    .map(([, tab, label]) => [tab, label]);
+  assert.deepEqual(salesLinks, [
+    ["receipt", "Cash Sales"], ["creditnotes", "Return Sales"],
+    ["invoices", "Invoices"], ["warehouse", "Warehouse"]
+  ]);
   for (const tab of ["invoices", "receipt", "warehouse", "creditnotes"]) {
     assert.match(menu, new RegExp(`data-tab="${tab}"`));
     assert.equal((html.match(new RegExp(`data-tab="${tab}"`, "g")) || []).length, 1);
