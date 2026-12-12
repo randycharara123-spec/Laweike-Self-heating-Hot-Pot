@@ -189,6 +189,33 @@ test("records signed stock changes and refuses movements that would overdraw sto
   });
 });
 
+test("records a product purchase in inventory and the purchase transaction ledger", () => {
+  const context = createContext();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/utilities.js"), "utf8"), context);
+  const result = vm.runInContext(`(() => {
+    DB = validateDB(sampleDB());
+    const product = DB.products[0];
+    recordPurchase(product, 3, 19.25, "2026-03-10");
+    return {
+      stock: product.stock,
+      productId: product.id,
+      movement: DB.stockMoves.at(-1),
+      transaction: DB.transactions.at(-1),
+      validatedProductId: validateDB(DB).transactions[0].productId
+    };
+  })()`, context);
+  assert.equal(result.stock, 45);
+  assert.equal(result.validatedProductId, result.productId);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.movement)), {
+    id: result.movement.id, date: "2026-03-10", product: "Rice 5kg", type: "Purchase", qty: 3
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.transaction)), {
+    id: result.transaction.id, date: "2026-03-10", type: "Purchase", amount: 57.75,
+    note: "Rice 5kg", productId: result.productId, quantity: 3
+  });
+  assert.throws(() => vm.runInContext("recordPurchase(DB.products[0], 0, 10)", context), /Quantity must be a valid whole number/);
+});
+
 test("end of day summary totals categories and expected cash", () => {
   const context = createContext();
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/endofday.js"), "utf8"), context);

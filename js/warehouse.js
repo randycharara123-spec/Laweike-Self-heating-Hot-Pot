@@ -14,7 +14,7 @@ function renderWarehouse(container) {
       ${DB.products.map((p)=>{const status=p.reorder===null?"Reorder level not set":p.stock<=p.reorder?"Reorder":"In stock";return `<tr><td>${escapeHTML(p.name)}</td><td class="text-right">${p.stock}</td><td><span class="badge ${status==="Reorder"?"badge-red":status==="In stock"?"badge-green":""}" data-i18n="${status}">${status}</span></td></tr>`;}).join("")}
       </tbody></table></div></div></div>
       <div class="panel"><div class="panel-header"><h2 data-i18n="Recent movements">Recent movements</h2></div><div class="panel-body"><div class="table-wrap"><table><thead><tr><th data-i18n="Date">Date</th><th data-i18n="Product">Product</th><th data-i18n="Type">Type</th><th class="text-right" data-i18n="Qty">Qty</th></tr></thead><tbody>
-      ${DB.stockMoves.slice().reverse().slice(0,10).map((m)=>`<tr><td>${formatDate(m.date)}</td><td>${escapeHTML(m.product)}</td><td ${["Stock in", "Stock out", "Adjustment", "Invoice"].includes(m.type) ? `data-i18n="${escapeHTML(m.type)}"` : ""}>${escapeHTML(m.type)}</td><td class="text-right">${movementChange(m)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty" data-i18n="No movements yet">No movements yet</td></tr>`}
+      ${DB.stockMoves.slice().reverse().slice(0,10).map((m)=>`<tr><td>${formatDate(m.date)}</td><td>${escapeHTML(m.product)}</td><td ${["Stock in", "Stock out", "Adjustment", "Invoice", "Purchase"].includes(m.type) ? `data-i18n="${escapeHTML(m.type)}"` : ""}>${escapeHTML(m.type)}</td><td class="text-right">${movementChange(m)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty" data-i18n="No movements yet">No movements yet</td></tr>`}
       </tbody></table></div></div></div>
     </div>`;
 }

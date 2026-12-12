@@ -28,7 +28,7 @@ test("product and account actions align with their search bars and open existing
   for (const [render, heading, id, expected] of [
     ["renderProducts", "Product catalogue", "addProductBtn", "Add product"],
     ["renderAccounts", "Customer accounts", "addCustomerBtn", "Add customer"],
-    ["renderUtilities", "Expense records", "addExpenseBtn", "Add expense"]
+    ["renderUtilities", "Expense records", "addPurchaseBtn", "Record purchase"]
   ]) {
     getElement("topbarActions").innerHTML = "";
     context[render](container);
@@ -46,12 +46,19 @@ test("product and account actions align with their search bars and open existing
         assert.ok(toolbar[0].indexOf('id="productSearch"') < toolbar[0].indexOf('id="scanSearchBarcode"'));
       }
     }
-    assert.doesNotMatch(getElement("topbarActions").innerHTML, new RegExp(`id="${id}"`));
+    if (render === "renderUtilities") {
+      assert.match(getElement("topbarActions").innerHTML, /id="addExpenseBtn"/);
+      assert.doesNotMatch(getElement("topbarActions").innerHTML, /id="addPurchaseBtn"/);
+      getElement("addExpenseBtn").click();
+      assert.equal(title, "Add expense");
+    } else {
+      assert.doesNotMatch(getElement("topbarActions").innerHTML, new RegExp(`id="${id}"`));
+    }
     getElement(id).click();
     assert.equal(title, expected);
   }
   assert.match(getElement("topbarActions").innerHTML, /id="importDBBtn"/);
   assert.match(getElement("topbarActions").innerHTML, /id="exportDBBtn"/);
-  assert.ok(container.innerHTML.indexOf("Expense records") < container.innerHTML.indexOf("Total expenses"));
-  assert.ok(container.innerHTML.indexOf("</table>") < container.innerHTML.indexOf("Total expenses"));
+  assert.ok(container.innerHTML.indexOf("Expense records") < container.innerHTML.indexOf("Purchase records"));
+  assert.ok(container.innerHTML.indexOf("Purchase records") < container.innerHTML.indexOf("Total expenses"));
 });
