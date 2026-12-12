@@ -4,32 +4,22 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-test("product details and multiple tiers save and edit without changing standard price", () => {
+test("product prices and pack details save while legacy fields remain intact", () => {
   let saved;
   let body;
-  let message;
   const form = {
     data: {
-      name: "Test", category: "Pieces", cost: "1", price: "4", stock: "12", reorder: "1",
+      name: "Test", cost: "1", reorder: "1",
       priceA: "3.25", priceB: "3.5", priceC: "0", retailPrice: "5.75",
-      barcode: "001234", description: "Description", packType: "Box", packSize: "12", boxCost: "10.5"
+      barcode: "001234", packType: "Box", packSize: "12", boxCost: "10.5"
     },
     reportValidity: () => true
   };
-  const rows = [
-    { name: "Retail", price: "3.5" },
-    { name: "Wholesale", price: "2.5" }
-  ];
-  const tiers = {
-    addEventListener() {},
-    querySelectorAll: () => rows.map((row) => ({
-      querySelector: (selector) => ({ value: selector === ".tier-name" ? row.name : row.price })
-    }))
-  };
-  const button = () => ({ addEventListener(type, handler) { this[type] = handler; } });
+  const button = (value = "") => ({ value, addEventListener(type, handler) { this[type] = handler; } });
   const saveButton = button();
-  const elements = { productForm: form, productPriceTiers: tiers, addProductPriceTier: button(), saveProductBtn: saveButton,
-    productBarcode: button(), productBarcodeMatches: button() };
+  const elements = { productForm: form, saveProductBtn: saveButton, productBarcode: button(), productBarcodeMatches: button(),
+    productRetailPrice: button("5.75"), productPackType: button("Box"), productPackSize: button("12"),
+    productPiecePrice: {}, productCartonPrice: {} };
   const context = vm.createContext({
     console,
     document: { addEventListener() {}, getElementById: (id) => elements[id] },
@@ -43,35 +33,47 @@ test("product details and multiple tiers save and edit without changing standard
   }
   context.openModal = (title, html) => { body = html; };
   context.closeModal = () => {};
-  context.toast = (text) => { message = text; };
+  context.toast = () => {};
   context.editProduct();
   assert.doesNotMatch(body, /name="sku"/);
   assert.ok(body.indexOf('name="name"') < body.indexOf('name="barcode"'));
-  assert.ok(body.indexOf('name="barcode"') < body.indexOf('name="category"'));
+  assert.ok(body.indexOf('name="barcode"') < body.indexOf('name="cost"'));
+  assert.ok(body.indexOf('name="cost"') < body.indexOf('name="retailPrice"'));
+  assert.doesNotMatch(body, /name="(?:category|description|price|sku)"|Additional price tiers/);
   assert.doesNotMatch(body, /name="stock"|Opening stock/);
-  assert.match(body, /<select id="productCategory" name="category" required>/);
-  for (const category of ["Pieces", "Carton", "Pack"]) assert.match(body, new RegExp(`value="${category}"`));
-  rows[1].name = " retail ";
-  saveButton.click();
-  assert.match(message, /unique/);
-  assert.equal(saved, undefined);
-  rows[1].name = "Wholesale";
+  assert.equal(elements.productPiecePrice.textContent, "$5.75");
+  assert.equal(elements.productCartonPrice.textContent, "$69.00");
+  elements.productPackSize.value = "24";
+  elements.productPackSize.input();
+  assert.equal(elements.productCartonPrice.textContent, "$138.00");
+  elements.productPackSize.value = "1.5";
+  elements.productPackSize.input();
+  assert.equal(elements.productCartonPrice.textContent, "—");
+  elements.productPackSize.value = "12";
+  elements.productRetailPrice.value = "";
+  elements.productRetailPrice.input();
+  assert.equal(elements.productPiecePrice.textContent, "—");
+  assert.equal(elements.productCartonPrice.textContent, "—");
+  elements.productRetailPrice.value = "0";
+  elements.productRetailPrice.input();
+  assert.equal(elements.productCartonPrice.textContent, "$0.00");
+  elements.productPackType.value = "";
+  elements.productPackType.input();
+  assert.equal(elements.productCartonPrice.textContent, "—");
   saveButton.click();
   const product = saved.products.at(-1);
   assert.equal(product.barcode, "001234");
   assert.equal(product.sku, "");
   assert.equal(product.packSize, 12);
   assert.equal(product.boxCost, 10.5);
-  assert.equal(product.price, 4);
+  assert.equal(product.price, 5.75);
   assert.equal(product.cost, 1);
   assert.equal(product.stock, 0);
-  assert.equal(product.category, "Pieces");
+  assert.equal(product.category, "");
   assert.deepEqual([product.priceA, product.priceB, product.priceC, product.retailPrice], [3.25, 3.5, 0, 5.75]);
-  assert.deepEqual(product.priceTiers, [{ name: "Retail", price: 3.5 }, { name: "Wholesale", price: 2.5 }]);
+  assert.deepEqual(product.priceTiers, []);
   context.editProduct(vm.runInContext("DB.products.at(-1)", context));
   assert.match(body, /value="001234"/);
-  assert.match(body, /value="Wholesale"/);
-  assert.match(body, /value="2.5"/);
   assert.match(body, /name="retailPrice"[^>]*value="5.75"/);
   vm.runInContext("DB.products.at(-1).stock = 19", context);
   form.data.priceA = "2.75";
@@ -81,21 +83,28 @@ test("product details and multiple tiers save and edit without changing standard
   assert.equal(saved.products.at(-1).priceA, 2.75);
   assert.equal(saved.products.at(-1).priceB, null);
   const legacy = vm.runInContext("DB.products[0]", context);
+  legacy.description = "Legacy description";
+  legacy.priceTiers = [{ name: "Legacy tier", price: 3 }];
   context.editProduct(legacy);
-  assert.match(body, /value="Groceries" selected/);
-  form.data = { ...form.data, name: legacy.name, category: legacy.category, location: "",
-    cost: String(legacy.cost), price: String(legacy.price), reorder: String(legacy.reorder) };
+  assert.match(body, /name="retailPrice"[^>]*value="24"/);
+  form.data = { ...form.data, name: legacy.name, location: "",
+    cost: String(legacy.cost), retailPrice: "27", reorder: String(legacy.reorder) };
   saveButton.click();
   assert.equal(saved.products[0].category, "Groceries");
   assert.equal(saved.products[0].stock, legacy.stock);
   assert.equal(saved.products[0].sku, legacy.sku);
+  assert.equal(saved.products[0].description, "Legacy description");
+  assert.deepEqual(saved.products[0].priceTiers, [{ name: "Legacy tier", price: 3 }]);
+  assert.equal(saved.products[0].price, 27);
+  assert.equal(saved.products[0].retailPrice, 27);
 });
 
 test("barcode lookup offers exact matches without replacing the form until confirmed", () => {
   const element = () => ({ addEventListener(type, handler) { this[type] = handler; } });
-  const barcode = element(), matches = element(), save = element(), tiers = element();
-  const elements = { productForm: {}, productPriceTiers: tiers, addProductPriceTier: element(), saveProductBtn: save,
-    productBarcode: barcode, productBarcodeMatches: matches };
+  const barcode = element(), matches = element(), save = element();
+  const elements = { productForm: {}, saveProductBtn: save, productBarcode: barcode, productBarcodeMatches: matches,
+    productRetailPrice: { ...element(), value: "" }, productPackType: { ...element(), value: "" },
+    productPackSize: { ...element(), value: "" }, productPiecePrice: {}, productCartonPrice: {} };
   let modalBody, confirmations = 0, allow = false;
   const context = vm.createContext({
     console, document: { addEventListener() {}, getElementById: (id) => elements[id] },

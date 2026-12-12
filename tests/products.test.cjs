@@ -8,17 +8,16 @@ test("product location is saved, displayed, and retained when editing", () => {
   let modalBody;
   let persisted;
   const form = {
-    data: { name: "Test", category: "Pieces", cost: "1", price: "2", stock: "3", reorder: "1", location: "Warehouse",
-      priceA: "", priceB: "", priceC: "", retailPrice: "", barcode: "", description: "", packType: "", packSize: "", boxCost: "" },
+    data: { name: "Test", cost: "1", reorder: "1", location: "Warehouse",
+      priceA: "", priceB: "", priceC: "", retailPrice: "2", barcode: "", packType: "", packSize: "", boxCost: "" },
     reportValidity: () => true
   };
-  const saveButton = { addEventListener(type, handler) { this[type] = handler; } };
-  const tiers = { addEventListener() {}, querySelectorAll() { return []; } };
+  const saveButton = { value: "", addEventListener(type, handler) { this[type] = handler; } };
   const context = vm.createContext({
     console,
     document: {
       addEventListener() {},
-      getElementById(id) { return id === "productForm" ? form : id === "productPriceTiers" ? tiers : saveButton; }
+      getElementById(id) { return id === "productForm" ? form : saveButton; }
     },
     localStorage: { getItem() { return null; }, setItem(key, value) { persisted = JSON.parse(value); } },
     FormData: class { constructor(element) { return Object.entries(element.data); } },

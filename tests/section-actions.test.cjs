@@ -7,7 +7,7 @@ const vm = require("node:vm");
 test("product and account actions align with their search bars and open existing forms", () => {
   const elements = {};
   const getElement = (id) => elements[id] ||= {
-    innerHTML: "",
+    innerHTML: "", value: "",
     addEventListener(type, handler) { this[type] = handler; }
   };
   const context = vm.createContext({
