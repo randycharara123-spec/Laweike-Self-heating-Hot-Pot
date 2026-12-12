@@ -318,6 +318,7 @@
   "Customer Type": "Customer Type",
   "Customer ID": "Customer ID",
   "Customer ID already exists. Please reopen the form.": "Customer ID already exists. Please reopen the form.",
+  "Customer ID number exceeds the supported range.": "Customer ID number exceeds the supported range.",
   "Cannot delete a customer with linked records.": "Cannot delete a customer with linked records.",
   "Customer deleted": "Customer deleted",
   "Select customer type": "Select customer type",
