@@ -38,6 +38,14 @@ be inaccurate, including financial terms. Some text may fall back to English. Ch
 important information against English.
 The interface uses the bundled MIT-licensed i18next 25.8.18 library.
 
+## Information and support
+
+The sign-in screen and application footer link to the Privacy Policy, Terms of Service,
+support guide, and white paper in `docs/`. The policy and terms are drafts: the operator
+must supply its identity, contact, jurisdiction, and any deployment-specific disclosures,
+and obtain legal review before treating them as published legal terms. The documents
+currently appear in English.
+
 ## Dashboard and annual archives
 
 Select a dashboard figure to inspect its contributing records. Net profit (estimated) is

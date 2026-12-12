@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy (Draft) | Smart Stock</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <main class="document-page">
+    <p><a href="../index.html">Back to Smart Stock</a></p>
+    <h1>Privacy Policy <small>(Draft)</small></h1>
+    <p class="document-notice">Draft for review, not a final privacy notice. The operator must identify itself, provide a privacy contact, confirm hosting practices and applicable jurisdictions, and have counsel review this document before relying on it.</p>
+
+    <h2>Scope and responsibility</h2>
+    <p>This draft describes the current browser-based Smart Stock prototype. It does not describe every possible deployment or the practices of a business using the app. A business entering information about customers or staff is responsible for determining its own obligations regarding that information. The identity and contact details of the app operator are not yet specified.</p>
+
+    <h2>Information held in your browser</h2>
+    <p>The app stores its inventory, customer, invoice, receipt, quotation, credit-note, expense, movement and archive records in browser localStorage. Records can contain names, phone numbers, email addresses, transaction details and typed receipt signatures. Profile details, an optional photo, and local demo-chat messages are stored separately. Theme and language choices are also stored locally.</p>
+    <p>For local sign-in, a username, random salt and PBKDF2 password hash are stored in localStorage. The signed-in marker is stored in sessionStorage for the current tab. This is not server-backed authentication: anyone with access to the browser profile or developer tools can bypass the screen and read or change the data. App data is not encrypted by the app. Do not enter real customer, financial or confidential information into this prototype.</p>
+
+    <h2>Camera, downloads and network requests</h2>
+    <p>If you choose to scan a barcode, the browser requests camera permission; scanning is performed in the browser. Closing the scanner stops its camera stream. You may instead enter barcodes manually.</p>
+    <p>Exporting a backup downloads an unencrypted JSON copy of the app database to your device. It includes business records and archives, but not the local account, profile, photo, chat, or preferences. Printing can create separate files or copies. You control where those copies go and who can access them.</p>
+    <p>The browser requests application files and language dictionaries from the hosting origin. The current public deployment uses GitHub Pages; the hosting provider, network operators or any additional services configured by the operator may process technical request data under their own practices. The operator must verify and disclose applicable hosting, logging, retention, transfer and third-party practices before finalizing this notice. The app code does not provide a server-side business-data sync or chat service.</p>
+
+    <h2>Retention and deletion</h2>
+    <p>Local data remains until it is changed or deleted, browser storage is cleared, or the browser removes it. Logging out removes the current tab's sign-in marker; it does not delete stored records. Clearing site data can remove the account, records and preferences without recovery. Separately saved backups and printouts must be deleted separately. Importing a valid backup replaces the current database, not the separately stored profile or account.</p>
+
+    <h2>Rights and contact</h2>
+    <p>Privacy rights and available remedies depend on applicable law and the parties involved. The operator must identify an appropriate contact and procedure for privacy requests, complaints and any required disclosures before publication. This draft does not promise that the operator can access or recover data stored only on your device.</p>
+    <p><a href="support.html">Read the support guide</a></p>
+  </main>
+</body>
+</html>

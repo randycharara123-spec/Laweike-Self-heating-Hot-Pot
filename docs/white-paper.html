@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>White Paper | Smart Stock</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <main class="document-page">
+    <p><a href="../index.html">Back to Smart Stock</a></p>
+    <h1>Smart Stock white paper</h1>
+    <p class="document-notice">Technical overview of the current prototype, not a product guarantee, investment document or roadmap commitment.</p>
+
+    <h2>Purpose and scope</h2>
+    <p>Smart Stock demonstrates a browser-based interface for products, stock movements, invoices, receipts, quotations, credit notes, customer accounts and expenses. A dashboard presents transaction-derived figures and yearly snapshots. The prototype is not a production inventory or accounting system.</p>
+
+    <h2>Architecture and storage</h2>
+    <p>The application consists of static HTML, CSS and JavaScript. Business records are held in browser localStorage, with no server-side synchronization. A local username and salted PBKDF2 password hash are saved in the browser; sessionStorage holds a tab's sign-in marker. These mechanisms do not prevent someone with browser-profile or developer-tools access from bypassing the interface or reading data. Application data is not encrypted by the app.</p>
+    <p>JSON export and validated import support manual database backup and restore. The database backup includes annual archives but excludes the account, profile, photo, local chat and preferences. Import replaces the current database. Backups and printed documents are separate copies under the user's control.</p>
+
+    <h2>Operational behavior</h2>
+    <p>Draft invoices do not affect stock; Sent and Paid invoices deduct it. The customer ledger derives amounts from recorded documents. Receipts are standalone and do not update invoice status; their typed signatures are not verified. Estimated net profit uses paid sales excluding invoice tax, less credit notes, item cost and expenses. Archives are snapshots rather than automatic recalculations.</p>
+    <p>Barcode scanning uses the browser camera with permission and a local decoder. Profile photos and demo-chat messages stay in browser storage; chat is not delivered to other users. Interface dictionaries are fetched from the hosting origin; some translations may fall back to English or be inaccurate.</p>
+
+    <h2>Constraints and deployment considerations</h2>
+    <p>Browser storage can be cleared or lost, and the app has no built-in remote recovery, multi-device collaboration, server-side authorization or encrypted storage. Hosting and any additional services may process request data separately. The app should not be used for real customer or financial information in its present form. A production deployment would require an appropriate security, privacy, operational and legal review.</p>
+    <p><a href="support.html">Read the support guide</a> or <a href="privacy.html">draft Privacy Policy</a>.</p>
+  </main>
+</body>
+</html>

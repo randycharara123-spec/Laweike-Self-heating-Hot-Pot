@@ -71,6 +71,12 @@ function showAuthScreen(hasAccount, message = "", blocked = false) {
         <p id="authMessage" role="alert" aria-live="polite"></p>
         <button class="btn" type="submit">${submit}</button>
       </form>
+      <nav class="resource-links" aria-label="Information and support">
+        <a href="docs/privacy.html">Privacy Policy</a>
+        <a href="docs/terms.html">Terms of Service</a>
+        <a href="docs/support.html">Support</a>
+        <a href="docs/white-paper.html">White Paper</a>
+      </nav>
     </div>`;
   document.body.appendChild(screen);
   const form = screen.querySelector("#authForm");
