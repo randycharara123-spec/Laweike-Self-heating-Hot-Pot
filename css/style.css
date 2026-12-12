@@ -57,8 +57,8 @@ button, input, select, textarea { font: inherit; }
 }
 .nav-toggle { cursor: pointer; list-style: none; }
 .nav-toggle::-webkit-details-marker { display: none; }
-.nav-toggle::after { content: "+"; margin-left: auto; font-size: 16px; }
-.sales-menu[open] > .nav-toggle::after { content: "−"; }
+.nav-toggle .sales-expand-icon { flex: 0 0 14px; width: 14px; height: 14px; transition: transform .15s ease; }
+.sales-menu[open] > .nav-toggle .sales-expand-icon { transform: rotate(90deg); }
 .nav-item:not(.nav-item-placeholder):hover, .nav-item.active, .nav-toggle:hover { color: var(--primary); background: rgba(99, 102, 241, .10); }
 .nav-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .nav-item-placeholder { cursor: not-allowed; opacity: .7; }
@@ -273,7 +273,7 @@ textarea { min-height: 90px; resize: vertical; }
   .brand-name { display: none; }
   .nav-submenu { padding-left: 4px; }
   .nav-item, .nav-toggle { justify-content: flex-start; padding: 8px 4px; white-space: normal; font-size: 10px; line-height: 1.2; }
-  .nav-item i, .nav-toggle i, .sidebar-footer .btn i { display: none; }
+  .nav-item i, .nav-toggle i:not(.sales-expand-icon), .sidebar-footer .btn i { display: none; }
   .nav-item span, .nav-toggle span { display: block; overflow-wrap: anywhere; }
   .sidebar-footer .btn span { display: inline; }
   .sidebar-footer .btn { min-height: 42px; padding: 4px 2px; font-size: 9px; line-height: 1.15; white-space: normal; }
