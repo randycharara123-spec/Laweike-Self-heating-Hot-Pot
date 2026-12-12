@@ -175,7 +175,11 @@ function validateDB(value) {
     transactions: (value.transactions || []).map((t) => {
       if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error('Invalid record in "transactions".');
       if (!TRANSACTION_TYPES.includes(t.type)) throw new Error(`Invalid transaction type in ${t.id || "backup"}.`);
-      return { id: text(t, "id"), date: text(t, "date"), type: t.type, amount: number(t, "amount"), note: text(t, "note", false) };
+      return {
+        id: text(t, "id"), date: text(t, "date"), type: t.type, amount: number(t, "amount"),
+        note: text(t, "note", false), productId: text(t, "productId", false),
+        quantity: t.quantity == null ? null : number(t, "quantity", { integer: true, minimum: 1 })
+      };
     }),
     expenses: records("expenses", (e) => ({
       id: text(e, "id"), description: text(e, "description"), date: text(e, "date"),
@@ -307,7 +311,7 @@ function recordStockMovement(product, type, quantity, date = now()) {
     throw new Error("Quantity must be a valid whole number.");
   }
   let delta;
-  if (type === "Stock in") delta = quantity;
+  if (type === "Stock in" || type === "Purchase") delta = quantity;
   else if (type === "Stock out" || type === "Invoice") delta = -quantity;
   else if (type === "Adjustment") delta = quantity - trackedProduct.stock;
   else throw new Error("Unknown stock movement type.");
