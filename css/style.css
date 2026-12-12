@@ -198,7 +198,7 @@ textarea { min-height: 90px; resize: vertical; }
 .auth-card .resource-links { margin-top: 20px; }
 .sidebar-footer .resource-links {
   display: flex; flex-direction: row; flex-wrap: nowrap; gap: 4px; margin-top: 16px;
-  padding: 3px 3px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
+  padding: 3px 3px 6px; overflow-x: clip;
 }
 .sidebar-footer .resource-links a { flex: 0 0 44px; width: 44px; height: 44px; justify-content: center; }
 .sidebar-footer .resource-icon { width: 32px; height: 32px; flex-basis: 32px; }
@@ -236,7 +236,10 @@ textarea { min-height: 90px; resize: vertical; }
   .nav-item span, .nav-toggle span { display: block; overflow-wrap: anywhere; }
   .sidebar-footer .btn span { display: inline; }
   .sidebar-footer .btn { min-height: 42px; padding: 4px 2px; font-size: 9px; line-height: 1.15; white-space: normal; }
-  .sidebar-footer .resource-links { display: flex; flex-flow: row nowrap; }
+  .sidebar-footer .resource-links { display: flex; flex-flow: row nowrap; gap: 0; }
+  .sidebar-footer .resource-links a { flex: 1 1 0; width: auto; }
+  .sidebar-footer .resource-links .resource-icon { width: min(32px, 100%); height: auto; flex: 0 0 auto; aspect-ratio: 1; }
+  .sidebar-footer .resource-links svg { width: min(16px, 70%); height: auto; aspect-ratio: 1; }
   .topbar { height: auto; min-height: 64px; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
   .topbar-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
   .content { padding: 16px; }
