@@ -34,13 +34,17 @@ test("product and account actions align with their search bars and open existing
     context[render](container);
     const toolbar = container.innerHTML.match(/<div class="search-toolbar">[\s\S]*?<div class="table-wrap">/);
     if (render === "renderUtilities") {
-      const header = container.innerHTML.match(new RegExp(`<div class="panel-header section-header"><h2[^>]*>${heading}</h2>[\\s\\S]*?</div></div>`));
+      const header = container.innerHTML.match(new RegExp(`<div class="panel-header section-header expense-header"><h2[^>]*>${heading}</h2>[\\s\\S]*?</div>`));
       assert.ok(header, heading);
       assert.match(header[0], new RegExp(`id="${id}"`));
     } else {
       assert.ok(toolbar, heading);
       assert.match(toolbar[0], new RegExp(`id="${id}"`));
       assert.match(toolbar[0], render === "renderProducts" ? /id="productSearch"/ : /id="customerSearch"/);
+      assert.ok(toolbar[0].indexOf(`id="${id}"`) < toolbar[0].indexOf(render === "renderProducts" ? 'id="productSearch"' : 'id="customerSearch"'));
+      if (render === "renderProducts") {
+        assert.ok(toolbar[0].indexOf('id="productSearch"') < toolbar[0].indexOf('id="scanSearchBarcode"'));
+      }
     }
     assert.doesNotMatch(getElement("topbarActions").innerHTML, new RegExp(`id="${id}"`));
     getElement(id).click();
