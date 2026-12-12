@@ -150,6 +150,9 @@ Utilities shows expenses and product purchases together in one dated list. Invoi
 can read an image locally in the browser and prefill an editable expense form. The OCR
 engine and English model are downloaded on first use; the invoice image is not uploaded.
 OCR requires an internet connection for the initial download.
+Purchase invoices contain an invoice number and multiple product lines. Quantity is in
+packs, unit price is per pack, and stock increases by quantity multiplied by pack size
+in pieces. Purchases remain separate from operating expenses in profit calculations.
 The Receipt page supports barcode entry or camera scanning to add products to a sale.
 Select an existing customer and Cash or Credit. Saving assigns a receipt number and
 timestamp, deducts stock, and records the sale in the customer's ledger. Credit increases

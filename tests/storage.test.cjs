@@ -216,6 +216,44 @@ test("records a product purchase in inventory and the purchase transaction ledge
   assert.throws(() => vm.runInContext("recordPurchase(DB.products[0], 0, 10)", context), /Quantity must be a valid whole number/);
 });
 
+test("purchase invoices preserve line details, count packs as pieces, and record one transaction", () => {
+  const context = createContext();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/utilities.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/endofday.js"), "utf8"), context);
+  const result = vm.runInContext(`(() => {
+    DB = validateDB(sampleDB());
+    const first = DB.products[0], second = DB.products[1];
+    recordPurchaseInvoice("INV-42", "2026-03-10", [
+      { productId: first.id, quantity: 2, packSize: 6, unitPrice: 12.50 },
+      { productId: first.id, quantity: 1, packSize: 3, unitPrice: 5.25 },
+      { productId: second.id, quantity: 3, packSize: 4, unitPrice: 2 }
+    ]);
+    const restored = validateDB(JSON.parse(JSON.stringify(DB)));
+    return { firstStock: first.stock, secondStock: second.stock,
+      movements: DB.stockMoves.map((m) => m.qty), transaction: restored.transactions[0],
+      summary: summarizeDay(restored, "2026-03-10").categories.find((c) => c.key === "Purchase") };
+  })()`, context);
+  assert.equal(result.firstStock, 57);
+  assert.equal(result.secondStock, 20);
+  assert.deepEqual(Array.from(result.movements), [15, 12]);
+  assert.equal(result.transaction.invoiceNumber, "INV-42");
+  assert.equal(result.transaction.amount, 36.25);
+  assert.equal(result.transaction.items.length, 3);
+  assert.equal(result.transaction.items[0].packSize, 6);
+  assert.equal(result.transaction.items[0].unitPrice, 12.5);
+  assert.equal(result.summary.count, 1);
+  assert.equal(result.summary.total, 36.25);
+  assert.throws(() => vm.runInContext(`recordPurchaseInvoice("BAD", "2026-03-10", [
+    {productId: DB.products[0].id, quantity: 1, packSize: 1, unitPrice: 1},
+    {productId: "missing", quantity: 1, packSize: 1, unitPrice: 1}
+  ])`, context), /valid product/);
+  assert.equal(vm.runInContext("DB.products[0].stock", context), 57);
+  assert.equal(vm.runInContext("DB.transactions.length", context), 1);
+  assert.throws(() => vm.runInContext(`recordPurchaseInvoice("BAD", "2026-03-10", [
+    {productId: DB.products[0].id, quantity: Number.MAX_SAFE_INTEGER, packSize: 2, unitPrice: 1}
+  ])`, context), /supported range/);
+});
+
 test("end of day summary totals categories and expected cash", () => {
   const context = createContext();
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/endofday.js"), "utf8"), context);

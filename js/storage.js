@@ -196,11 +196,33 @@ function validateDB(value) {
     transactions: (value.transactions || []).map((t) => {
       if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error('Invalid record in "transactions".');
       if (!TRANSACTION_TYPES.includes(t.type)) throw new Error(`Invalid transaction type in ${t.id || "backup"}.`);
-      return {
+      const transaction = {
         id: text(t, "id"), date: text(t, "date"), type: t.type, amount: number(t, "amount"),
         note: text(t, "note", false), productId: text(t, "productId", false),
         quantity: t.quantity == null ? null : number(t, "quantity", { integer: true, minimum: 1 })
       };
+      if (t.items !== undefined) {
+        if (t.type !== "Purchase" || !Array.isArray(t.items) || !t.items.length) {
+          throw new Error(`Invalid purchase items in ${t.id || "backup"}.`);
+        }
+        transaction.invoiceNumber = text(t, "invoiceNumber");
+        let totalCents = 0;
+        transaction.items = t.items.map((item) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Invalid purchase item.");
+          const quantity = number(item, "quantity", { integer: true, minimum: 1 });
+          const packSize = number(item, "packSize", { integer: true, minimum: 1 });
+          const unitPrice = number(item, "unitPrice", { minimum: 0.01 });
+          const priceCents = Math.round(unitPrice * 100);
+          const lineCents = quantity * priceCents;
+          if (!Number.isSafeInteger(quantity * packSize) || !Number.isSafeInteger(priceCents) ||
+              Math.abs(unitPrice * 100 - priceCents) > 1e-7 || !Number.isSafeInteger(lineCents) ||
+              !Number.isSafeInteger(totalCents + lineCents)) throw new Error("Invalid purchase item amount.");
+          totalCents += lineCents;
+          return { productId: text(item, "productId"), name: text(item, "name"), quantity, packSize, unitPrice };
+        });
+        if (Math.abs(transaction.amount * 100 - totalCents) > 1e-7) throw new Error("Purchase total does not match its items.");
+      }
+      return transaction;
     }),
     expenses: records("expenses", (e) => ({
       id: text(e, "id"), description: text(e, "description"), date: text(e, "date"),

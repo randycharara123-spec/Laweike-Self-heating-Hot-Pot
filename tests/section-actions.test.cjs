@@ -8,6 +8,7 @@ test("product and account actions align with their search bars and open existing
   const elements = {};
   const getElement = (id) => elements[id] ||= {
     innerHTML: "", value: "",
+    querySelectorAll() { return []; },
     addEventListener(type, handler) { this[type] = handler; }
   };
   const context = vm.createContext({
@@ -154,4 +155,75 @@ test("invoice image OCR opens the expense form with extracted values for review"
   assert.match(opened.at(-1).body, /name="description" value="Printer toner"/);
   assert.match(opened.at(-1).body, /name="date" type="date" value="2026-03-08"/);
   assert.match(opened.at(-1).body, /name="amount"[^>]*value="25"/);
+});
+
+test("purchase form adds and removes lines and recalculates pack totals", () => {
+  const elements = {};
+  const getElement = (id) => elements[id] ||= {
+    innerHTML: "", textContent: "",
+    addEventListener(type, handler) { this[type] = handler; }
+  };
+  const rows = [];
+  function makeRow(productId, quantity = "1", packSize = "1", unitPrice = "18") {
+    const fields = {
+      productId: { value: productId }, quantity: { value: quantity },
+      packSize: { value: packSize }, unitPrice: { value: unitPrice }
+    };
+    const output = { textContent: "" };
+    return {
+      fields, output,
+      querySelector(selector) { return selector === "output" ? output : fields[selector.match(/name="(\w+)"/)[1]]; },
+      remove() { rows.splice(rows.indexOf(this), 1); }
+    };
+  }
+  const itemTable = getElement("purchaseItems");
+  itemTable.querySelectorAll = () => rows;
+  itemTable.insertAdjacentHTML = () => rows.push(makeRow(context.testDB.products[0].id));
+  getElement("purchaseForm").reportValidity = () => true;
+  let failSave = false;
+  let notification = "";
+  const context = vm.createContext({
+    console: { error() {} },
+    localStorage: { getItem() { return null; }, setItem() { if (failSave) throw new Error("storage unavailable"); } },
+    document: { addEventListener() {}, getElementById: getElement },
+    FormData: class {
+      *[Symbol.iterator]() { yield ["invoiceNumber", "INV-100"]; yield ["date", "2026-03-10"]; }
+    },
+    exportDB() {}, importDB() {}
+  });
+  for (const file of ["storage.js", "utilities.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", file), "utf8"), context);
+  }
+  context.testDB = context.validateDB(context.sampleDB());
+  vm.runInContext("DB = testDB", context);
+  let destination;
+  context.openModal = () => {};
+  context.closeModal = () => {};
+  context.toast = (message) => { notification = message; };
+  context.navigate = (tab) => { destination = tab; };
+  rows.push(makeRow(context.testDB.products[0].id, "2", "6", "12.50"));
+  context.renderUtilities({ innerHTML: "" });
+  getElement("addPurchaseBtn").click();
+  assert.equal(getElement("purchaseTotal").textContent, "$25.00");
+  getElement("addPurchaseItem").click();
+  assert.equal(getElement("purchaseTotal").textContent, "$43.00");
+  rows[1].fields.quantity.value = "3";
+  rows[1].fields.packSize.value = "4";
+  rows[1].fields.unitPrice.value = "2";
+  itemTable.input();
+  assert.equal(getElement("purchaseTotal").textContent, "$31.00");
+  const button = { closest: () => rows[1] };
+  itemTable.click({ target: { closest: () => button } });
+  assert.equal(getElement("purchaseTotal").textContent, "$25.00");
+  failSave = true;
+  getElement("savePurchaseBtn").click();
+  assert.match(notification, /storage unavailable/);
+  assert.equal(vm.runInContext("DB.products[0].stock", context), 42);
+  assert.equal(vm.runInContext("DB.transactions.length", context), 0);
+  assert.equal(destination, undefined);
+  failSave = false;
+  getElement("savePurchaseBtn").click();
+  assert.equal(destination, "Expenses");
+  assert.equal(vm.runInContext("DB.products[0].stock", context), 54);
+  assert.equal(vm.runInContext("DB.transactions[0].amount", context), 25);
 });

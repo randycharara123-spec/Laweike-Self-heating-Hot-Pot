@@ -18,7 +18,7 @@ function renderUtilities(container) {
       const form=document.getElementById("expenseForm");if(!form.reportValidity())return;
       const data=Object.fromEntries(new FormData(form));data.description=data.description.trim();data.amount=Number(data.amount);
       if(!data.description){toast("Description is required.","error");return;}
-      DB.expenses.push({id:uid("EX"),...data});saveDB();closeModal();navigate("utilities");toast("Expense saved","success");
+      DB.expenses.push({id:uid("EX"),...data});saveDB();closeModal();navigate("Expenses");toast("Expense saved","success");
     });
   };
   const addPurchase = () => {
@@ -26,44 +26,84 @@ function renderUtilities(container) {
       toast("Add a product before recording a purchase.", "error");
       return;
     }
-    openModal("Record purchase", `<form id="purchaseForm" class="form-grid">
-      <div class="field full"><label for="purchaseProduct" data-i18n="Product">Product</label><select id="purchaseProduct" name="productId" required>${DB.products.map((product) => `<option value="${escapeHTML(product.id)}">${escapeHTML(product.name)}</option>`).join("")}</select></div>
-      <div class="field"><label for="purchaseQuantity" data-i18n="Quantity (pieces)">Quantity (pieces)</label><input id="purchaseQuantity" name="quantity" type="number" min="1" step="1" value="1" required></div>
-      <div class="field"><label for="purchaseUnitCost" data-i18n="Cost per piece">Cost per piece</label><input id="purchaseUnitCost" name="unitCost" type="number" min=".01" step=".01" value="${DB.products[0].cost}" required></div>
-      <div class="field"><label for="purchaseDate" data-i18n="Date">Date</label><input id="purchaseDate" name="date" type="date" value="${now()}" required></div>
-      <div class="field"><label data-i18n="Total">Total</label><output id="purchaseTotal">${money(DB.products[0].cost)}</output></div>
+    openModal("Record purchase", `<form id="purchaseForm">
+      <div class="form-grid">
+        <div class="field"><label for="purchaseInvoiceNumber" data-i18n="Invoice number">Invoice number</label><input id="purchaseInvoiceNumber" name="invoiceNumber" required></div>
+        <div class="field"><label for="purchaseDate" data-i18n="Date">Date</label><input id="purchaseDate" name="date" type="date" value="${now()}" required></div>
+      </div>
+      <div class="table-wrap purchase-items"><table><thead><tr>
+        <th data-i18n="Product">Product</th><th data-i18n="Quantity (packs)">Quantity (packs)</th>
+        <th data-i18n="Pack size (units)">Pack size (units)</th><th data-i18n="Unit price per pack">Unit price per pack</th>
+        <th data-i18n="Total">Total</th><th></th>
+      </tr></thead><tbody id="purchaseItems">${purchaseLineHTML()}</tbody></table></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="addPurchaseItem" data-i18n="Add item">Add item</button>
+      <p><strong data-i18n="Total">Total</strong>: <output id="purchaseTotal" aria-live="polite"></output></p>
     </form>`, `<button class="btn btn-secondary" data-close-modal data-i18n="Cancel">Cancel</button><button class="btn" id="savePurchaseBtn" data-i18n="Save">Save</button>`);
     const form = document.getElementById("purchaseForm");
-    const productInput = document.getElementById("purchaseProduct");
-    const quantityInput = document.getElementById("purchaseQuantity");
-    const unitCostInput = document.getElementById("purchaseUnitCost");
+    const items = document.getElementById("purchaseItems");
     const totalOutput = document.getElementById("purchaseTotal");
     const updateTotal = () => {
-      const total = Number(quantityInput.value) * Number(unitCostInput.value);
-      totalOutput.textContent = Number.isFinite(total) ? money(total) : "—";
+      let totalCents = 0;
+      let valid = true;
+      items.querySelectorAll("tr").forEach((row) => {
+        const quantity = Number(row.querySelector('[name="quantity"]').value);
+        const price = Number(row.querySelector('[name="unitPrice"]').value);
+        const cents = Math.round(price * 100) * quantity;
+        const rowValid = Number.isSafeInteger(quantity) && quantity > 0 &&
+          Number.isFinite(price) && price > 0 && Math.abs(price * 100 - Math.round(price * 100)) < 1e-7 &&
+          Number.isSafeInteger(cents);
+        row.querySelector("output").textContent = rowValid ? money(cents / 100) : "—";
+        if (!rowValid || !Number.isSafeInteger(totalCents + cents)) valid = false;
+        else totalCents += cents;
+      });
+      totalOutput.textContent = valid ? money(totalCents / 100) : "—";
     };
-    productInput.addEventListener("change", () => {
-      const product = DB.products.find((item) => item.id === productInput.value);
-      if (product) unitCostInput.value = String(product.cost);
+    items.addEventListener("input", updateTotal);
+    items.addEventListener("change", (event) => {
+      if (event.target.name === "productId") {
+        const product = DB.products.find((item) => item.id === event.target.value);
+        const row = event.target.closest("tr");
+        if (product) {
+          row.querySelector('[name="packSize"]').value = String(product.packSize || 1);
+          row.querySelector('[name="unitPrice"]').value = String(product.boxCost ?? product.cost * (product.packSize || 1));
+        }
+      }
       updateTotal();
     });
-    quantityInput.addEventListener("input", updateTotal);
-    unitCostInput.addEventListener("input", updateTotal);
+    items.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-remove-purchase-item]");
+      if (!button) return;
+      if (items.querySelectorAll("tr").length === 1) {
+        toast("A purchase needs at least one item.", "error");
+        return;
+      }
+      button.closest("tr").remove();
+      updateTotal();
+    });
+    document.getElementById("addPurchaseItem").addEventListener("click", () => {
+      items.insertAdjacentHTML("beforeend", purchaseLineHTML());
+      updateTotal();
+    });
+    updateTotal();
     document.getElementById("savePurchaseBtn").addEventListener("click", () => {
       if (!form.reportValidity()) return;
       const data = Object.fromEntries(new FormData(form));
+      const lines = [...items.querySelectorAll("tr")].map((row) => ({
+        productId: row.querySelector('[name="productId"]').value,
+        quantity: Number(row.querySelector('[name="quantity"]').value),
+        packSize: Number(row.querySelector('[name="packSize"]').value),
+        unitPrice: Number(row.querySelector('[name="unitPrice"]').value)
+      }));
+      const previous = JSON.parse(JSON.stringify(DB));
       try {
-        recordPurchase(
-          DB.products.find((product) => product.id === data.productId),
-          Number(data.quantity),
-          Number(data.unitCost),
-          data.date
-        );
+        recordPurchaseInvoice(data.invoiceNumber, data.date, lines);
+        saveDB();
       } catch (error) {
+        DB = previous;
         toast(error.message, "error");
         return;
       }
-      saveDB(); closeModal(); navigate("utilities"); toast("Purchase recorded", "success");
+      closeModal(); navigate("Expenses"); toast("Purchase recorded", "success");
     });
   };
   const scanInvoice = () => {
@@ -116,7 +156,9 @@ function renderUtilities(container) {
       .filter((transaction) => ["Purchase", "Purchase Credit", "Return Purchase"].includes(transaction.type))
       .map((transaction) => ({
         date: transaction.date,
-        description: transaction.productId
+        description: transaction.items
+          ? `${transaction.invoiceNumber}: ${transaction.items.map((item) => item.name).join(", ")}`
+          : transaction.productId
           ? DB.products.find((product) => product.id === transaction.productId)?.name || transaction.note
           : transaction.note || transaction.type,
         category: transaction.type,
@@ -135,6 +177,51 @@ function renderUtilities(container) {
   document.getElementById("addExpenseBtn").addEventListener("click", () => addExpense());
   document.getElementById("addPurchaseBtn").addEventListener("click", addPurchase);
   document.getElementById("scanInvoiceBtn").addEventListener("click", scanInvoice);
+}
+
+function purchaseLineHTML() {
+  const product = DB.products[0];
+  const packSize = product.packSize || 1;
+  const unitPrice = product.boxCost ?? product.cost * packSize;
+  return `<tr>
+    <td><select name="productId" aria-label="Product" data-i18n-aria-label="Product" required>${DB.products.map((item) => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)}</option>`).join("")}</select></td>
+    <td><input name="quantity" aria-label="Quantity (packs)" data-i18n-aria-label="Quantity (packs)" type="number" min="1" step="1" value="1" required></td>
+    <td><input name="packSize" aria-label="Pack size (units)" data-i18n-aria-label="Pack size (units)" type="number" min="1" step="1" value="${packSize}" required></td>
+    <td><input name="unitPrice" aria-label="Unit price per pack" data-i18n-aria-label="Unit price per pack" type="number" min=".01" step=".01" value="${unitPrice}" required></td>
+    <td><output></output></td>
+    <td><button type="button" class="btn btn-danger btn-sm" data-remove-purchase-item data-i18n="Remove">Remove</button></td>
+  </tr>`;
+}
+
+function recordPurchaseInvoice(invoiceNumber, date, lines) {
+  if (!invoiceNumber || !invoiceNumber.trim()) throw new Error("Invoice number is required.");
+  if (!date) throw new Error("Date is required.");
+  if (!Array.isArray(lines) || !lines.length) throw new Error("A purchase needs at least one item.");
+  let totalCents = 0;
+  const stockByProduct = new Map();
+  const items = lines.map((line) => {
+    const product = DB.products.find((item) => item.id === line.productId);
+    if (!product) throw new Error("Choose a valid product.");
+    if (!Number.isSafeInteger(line.quantity) || line.quantity < 1 ||
+        !Number.isSafeInteger(line.packSize) || line.packSize < 1) throw new Error("Quantity and pack size must be positive whole numbers.");
+    if (!Number.isFinite(line.unitPrice) || line.unitPrice <= 0 ||
+        !Number.isSafeInteger(Math.round(line.unitPrice * 100)) ||
+        Math.abs(line.unitPrice * 100 - Math.round(line.unitPrice * 100)) > 1e-7) throw new Error("Unit price must be a valid amount greater than zero.");
+    const pieces = line.quantity * line.packSize;
+    const lineCents = line.quantity * Math.round(line.unitPrice * 100);
+    if (!Number.isSafeInteger(pieces) || !Number.isSafeInteger(lineCents) ||
+        !Number.isSafeInteger(totalCents + lineCents)) throw new Error("The purchase is outside the supported range.");
+    totalCents += lineCents;
+    const stock = (stockByProduct.get(product.id) || 0) + pieces;
+    if (!Number.isSafeInteger(stock) || !Number.isSafeInteger(product.stock + stock)) throw new Error("The resulting stock level is outside the supported range.");
+    stockByProduct.set(product.id, stock);
+    return { productId: product.id, name: product.name, quantity: line.quantity, packSize: line.packSize, unitPrice: line.unitPrice };
+  });
+  for (const [productId, quantity] of stockByProduct) {
+    recordStockMovement(DB.products.find((product) => product.id === productId), "Purchase", quantity, date);
+  }
+  DB.transactions.push({ id: uid("TX"), date, type: "Purchase", amount: totalCents / 100,
+    note: "", invoiceNumber: invoiceNumber.trim(), items });
 }
 
 let invoiceOCRPromise;
