@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 
-test("Sales groups its available pages without Return Sales", () => {
+test("Sales groups its available pages with the Return Sales navigation label", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const menu = html.match(/<details id="salesMenu"[\s\S]*?<\/details>/)[0];
   assert.match(menu, /<summary[^>]*>[\s\S]*?Sales<\/span><\/summary>/);
@@ -17,6 +17,7 @@ test("Sales groups its available pages without Return Sales", () => {
   assert.doesNotMatch(menu, /data-tab="return-sales"/);
   assert.match(menu, /data-tab="receipt" class="nav-item"/);
   assert.match(menu, /data-i18n="Cash Sales">Cash Sales/);
+  assert.match(menu, /data-tab="creditnotes"[^>]*>[\s\S]*?data-i18n="Return Sales">Return Sales<\/span><\/a>/);
   assert.match(html, /data-tab="products"/);
 });
 
