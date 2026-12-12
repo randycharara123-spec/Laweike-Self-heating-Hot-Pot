@@ -1,0 +1,181 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+function setup() {
+  const elements = {};
+  const element = (id) => elements[id] ||= {
+    value: "", innerHTML: "", textContent: "",
+    addEventListener(type, handler) { this[type] = handler; },
+    reportValidity() { return true; }
+  };
+  const messages = [];
+  let saved, failWrite = false, navigated, printed;
+  const printButton = {
+    dataset: {},
+    addEventListener(type, handler) { this[type] = handler; }
+  };
+  const container = {
+    innerHTML: "",
+    querySelectorAll(selector) { return selector === "[data-print-payment]" ? [printButton] : []; }
+  };
+  const classes = new Set();
+  const context = vm.createContext({
+    console: { error() {} },
+    document: {
+      getElementById: element, addEventListener() {},
+      body: { classList: { add(name) { classes.add(name); }, remove(name) { classes.delete(name); } } }
+    },
+    window: { print() { printed = { html: element("paymentReceiptPrint").innerHTML, printing: classes.has("printing-payment-receipt") }; } },
+    localStorage: {
+      getItem() { return null; },
+      setItem(key, value) { if (failWrite) throw new Error("storage unavailable"); saved = JSON.parse(value); }
+    },
+    FormData: class { constructor(form) { return Object.entries(form.data); } },
+    navigate(tab) { navigated = tab; }
+  });
+  const root = path.join(__dirname, "..", "js");
+  for (const file of ["storage.js", "invoices.js", "creditnotes.js", "endofday.js", "payment-receipts.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context);
+  }
+  context.toast = (message) => messages.push(message);
+  vm.runInContext('DB.invoices[0].status = "Sent"; DB.invoices[0].date = "2026-03-01";', context);
+  const invoiceId = vm.runInContext("DB.invoices[0].id", context);
+  const form = element("invoicePaymentForm");
+  form.data = {
+    invoiceId, date: "2026-03-02", amount: "20.00", paymentMethod: "Cash",
+    bankName: "Example Bank", bankAccount: "123", bankReference: "Transfer 1", signature: " Jane "
+  };
+  context.renderPaymentReceipts(container);
+  return {
+    context, container, element, form, printButton, invoiceId, messages, classes,
+    submit() { form.submit({ preventDefault() {} }); },
+    get saved() { return saved; }, get navigated() { return navigated; },
+    get printed() { return printed; }, set failWrite(value) { failWrite = value; }
+  };
+}
+
+test("invoice receipts allocate partial and final payments without double-crediting the ledger", () => {
+  const f = setup();
+  f.element("paymentInvoice").value = f.invoiceId;
+  f.element("invoicePaymentAmount").value = "20";
+  f.element("paymentInvoice").change();
+  assert.equal(f.element("paymentInvoiceTotal").textContent, "$96.00");
+  assert.equal(f.element("paymentInvoiceBalance").textContent, "$76.00");
+  f.submit();
+  assert.equal(f.saved.invoices[0].status, "Sent");
+  assert.equal(f.saved.receipts[0].amountPayable, 96);
+  assert.equal(f.saved.receipts[0].balanceDue, 76);
+  assert.equal(f.saved.receipts[0].signature, "Jane");
+  assert.equal(f.context.getCustomerBalance("Green Market"), 76);
+  assert.equal(f.context.getFinancialSummary().outstanding, 76);
+  assert.equal(f.context.summarizeDay(f.saved, "2026-03-02").expectedCash, 20);
+  assert.equal(f.navigated, "paymentreceipts");
+
+  f.form.data = { ...f.form.data, amount: "76", date: "2026-03-03", paymentMethod: "Bank transfer" };
+  f.submit();
+  assert.equal(f.saved.invoices[0].status, "Paid");
+  assert.equal(f.saved.receipts[1].amountPayable, 76);
+  assert.equal(f.saved.receipts[1].balanceDue, 0);
+  assert.equal(f.context.getCustomerLedger("Green Market").amountPaid, 96);
+  assert.equal(f.context.getCustomerBalance("Green Market"), 0);
+  assert.equal(f.context.getFinancialSummary().outstanding, 0);
+  assert.equal(f.context.summarizeDay(f.saved, "2026-03-01").expectedCash, 0);
+  assert.equal(f.context.summarizeDay(f.saved, "2026-03-03").expectedCash, 0);
+  assert.equal(f.context.summarizeDay(f.saved, "2026-03-02").expectedCash, 20);
+  assert.equal(f.context.validateDB(JSON.parse(JSON.stringify(f.saved))).receipts.length, 2);
+});
+
+test("linked return sales reduce the invoice payable and preserve a customer refund after later returns", () => {
+  const f = setup();
+  vm.runInContext(`
+    const invoice = DB.invoices[0];
+    const item = invoice.items[0];
+    DB.creditNotes.push(buildCreditNote(
+      {customer: invoice.customer, number: "CN-1", date: "2026-03-01", reason: "", discountRate: 0, taxRate: 0},
+      [{productId: item.productId || "", invoiceLine: 0, name: item.name, qty: 1, price: item.price}], invoice.id));
+  `, f.context);
+  f.form.data.amount = "72";
+  f.submit();
+  assert.equal(f.saved.receipts[0].amountPayable, 72);
+  assert.equal(f.saved.invoices[0].status, "Paid");
+  assert.equal(f.context.getCustomerBalance("Green Market"), 0);
+  vm.runInContext(`
+    DB.creditNotes.push(buildCreditNote(
+      {customer: invoice.customer, number: "CN-2", date: "2026-03-04", reason: "", discountRate: 0, taxRate: 0},
+      [{productId: item.productId || "", invoiceLine: 0, name: item.name, qty: 1, price: item.price}], invoice.id));
+    saveDB();
+  `, f.context);
+  assert.equal(f.context.getCustomerBalance("Green Market"), -24);
+  assert.equal(f.context.validateDB(JSON.parse(JSON.stringify(f.saved))).creditNotes.length, 2);
+});
+
+test("invalid or failed payments do not mutate receipts or invoice status", () => {
+  const f = setup();
+  for (const [field, value, error] of [
+    ["amount", "96.01", /exceed/], ["amount", "0.001", /valid payment/],
+    ["date", "2026-02-28", /date/], ["paymentMethod", "Credit", /payment method/],
+    ["invoiceId", "missing", /invoice/], ["signature", " ", /Received by/]
+  ]) {
+    const original = f.form.data[field];
+    f.form.data[field] = value;
+    f.submit();
+    assert.match(f.messages.at(-1), error);
+    f.form.data[field] = original;
+  }
+  f.failWrite = true;
+  f.form.data.amount = "96";
+  f.submit();
+  assert.match(f.messages.at(-1), /storage unavailable/);
+  assert.equal(vm.runInContext("DB.receipts.length", f.context), 0);
+  assert.equal(vm.runInContext("DB.invoices[0].status", f.context), "Sent");
+});
+
+test("payment receipt sharing and printing include escaped invoice and bank details", () => {
+  const f = setup();
+  f.form.data.bankName = "Bank <&>";
+  f.submit();
+  const receipt = f.saved.receipts[0];
+  const text = f.context.formatPaymentReceipt(receipt);
+  for (const part of ["INV-1001", "$96.00", "$20.00", "$76.00", "Bank <&>", "123", "Transfer 1"]) {
+    assert.ok(text.includes(part), part);
+  }
+  f.context.renderPaymentReceipts(f.container);
+  assert.ok(f.container.innerHTML.includes(`https://wa.me/?text=${encodeURIComponent(text)}`));
+  assert.ok(f.container.innerHTML.includes(`body=${encodeURIComponent(text)}`));
+  f.printButton.dataset.printPayment = receipt.id;
+  f.printButton.click();
+  assert.equal(f.printed.printing, true);
+  assert.match(f.printed.html, /Bank &lt;&amp;&gt;/);
+  assert.match(f.printed.html, /INV-1001/);
+  assert.equal(f.classes.has("printing-payment-receipt"), false);
+});
+
+test("legacy unlinked payments remain available to print and share on the Receipts page", () => {
+  const f = setup();
+  vm.runInContext(`DB.receipts.push({id: "legacy", number: "RCT-1001", date: "2026-03-02",
+    customer: "Green Market", amount: 10, paymentMethod: "Cash", signature: "Jane"}); saveDB();`, f.context);
+  f.context.renderPaymentReceipts(f.container);
+  assert.match(f.container.innerHTML, /RCT-1001/);
+  assert.doesNotMatch(f.container.innerHTML, />undefined</);
+  f.printButton.dataset.printPayment = "legacy";
+  f.printButton.click();
+  assert.match(f.printed.html, /\$10\.00/);
+  assert.doesNotMatch(f.printed.html, /Invoice number/);
+});
+
+test("backup validation rejects tampered invoice payment links and balances", () => {
+  const f = setup();
+  f.submit();
+  const invalid = JSON.parse(JSON.stringify(f.saved));
+  invalid.receipts[0].balanceDue = 0;
+  assert.throws(() => f.context.validateDB(invalid), /balance/);
+  invalid.receipts[0].balanceDue = 76;
+  invalid.receipts[0].invoiceId = "missing";
+  assert.throws(() => f.context.validateDB(invalid), /match an issued invoice/);
+  invalid.receipts[0].invoiceId = f.invoiceId;
+  invalid.invoices[0].status = "Paid";
+  assert.throws(() => f.context.validateDB(invalid), /outstanding balance/);
+});

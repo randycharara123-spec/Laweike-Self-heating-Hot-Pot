@@ -1,6 +1,8 @@
 const EOD_CATEGORIES = [
   { key: "Sale", cash: 1 },
   { key: "Sale Credit", cash: 0 },
+  { key: "Invoice payment (cash)", cash: 1 },
+  { key: "Invoice payment (non-cash)", cash: 0 },
   { key: "Return Sale", cash: -1 },
   { key: "Return Sale Credit", cash: 0 },
   { key: "Purchase", cash: -1 },
@@ -8,16 +10,21 @@ const EOD_CATEGORIES = [
   { key: "Return Purchase", cash: 1 }
 ];
 
-// Sale and Sale Credit include cash and credit receipts as well as paid and sent invoices.
-// The remaining categories come from manually recorded transactions.
+// Linked payments are counted on their payment date, not as cash on the invoice date.
 function summarizeDay(db, date) {
   const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
-  const invoiceRows = (status) => db.invoices.filter((i) => i.date === date && i.status === status)
+  const hasInvoicePayments = (invoice) => (db.receipts || []).some((receipt) =>
+    receipt.kind === "invoicePayment" && receipt.invoiceId === invoice.id);
+  const invoiceRows = (status) => db.invoices.filter((i) => i.date === date &&
+    (status === "Paid" ? i.status === "Paid" && !hasInvoicePayments(i) :
+      i.status === "Sent" || (i.status === "Paid" && hasInvoicePayments(i))))
     .map((i) => ({ amount: i.total }));
   const txRows = (type) => (db.transactions || []).filter((t) => t.date === date && t.type === type);
   const rows = {
     "Sale": [...invoiceRows("Paid"), ...(db.receipts || []).filter((r) => r.kind === "sale" && r.paymentMethod === "Cash" && r.date === date)],
     "Sale Credit": [...invoiceRows("Sent"), ...(db.receipts || []).filter((r) => r.kind === "sale" && r.paymentMethod === "Credit" && r.date === date)],
+    "Invoice payment (cash)": (db.receipts || []).filter((r) => r.kind === "invoicePayment" && r.paymentMethod === "Cash" && r.date === date),
+    "Invoice payment (non-cash)": (db.receipts || []).filter((r) => r.kind === "invoicePayment" && r.paymentMethod !== "Cash" && r.date === date),
     "Return Sale": txRows("Return Sale"),
     "Return Sale Credit": db.creditNotes.filter((c) => c.date === date),
     "Purchase": txRows("Purchase"),

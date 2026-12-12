@@ -14,11 +14,11 @@ test("Products and Sales group their related pages", () => {
   const salesLinks = [...menu.matchAll(/<a[^>]*data-tab="([^"]+)"[^>]*>[\s\S]*?<span[^>]*>([^<]+)<\/span><\/a>/g)]
     .map(([, tab, label]) => [tab, label]);
   assert.deepEqual(salesLinks, [
-    ["receipt", "Cash Sales"], ["creditnotes", "Return Sales"], ["invoices", "Invoices"]
+    ["receipt", "Cash Sales"], ["creditnotes", "Return Sales"], ["invoices", "Invoices"], ["paymentreceipts", "Receipts"]
   ]);
   assert.match(productMenu, /data-tab="products"/);
   assert.match(productMenu, /data-tab="warehouse"[^>]*>[\s\S]*?Warehouse<\/span><\/a>/);
-  for (const tab of ["invoices", "receipt", "creditnotes"]) {
+  for (const tab of ["invoices", "receipt", "creditnotes", "paymentreceipts"]) {
     assert.match(menu, new RegExp(`data-tab="${tab}"`));
     assert.equal((html.match(new RegExp(`data-tab="${tab}"`, "g")) || []).length, 1);
   }
@@ -50,7 +50,7 @@ test("selecting Invoices opens the new invoice form", () => {
     },
     window: { addEventListener() {} },
     location: { hash: "" },
-    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render,
+    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render, renderPaymentReceipts: render,
     renderQuotations: render, renderCreditNotes: render, renderAccounts: render, renderUtilities: render,
     editInvoice() { opened++; }
   });
@@ -76,11 +76,11 @@ test("navigating directly to a sales page opens its menu", () => {
     },
     window: { addEventListener() {} },
     location: { hash: "" },
-    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render,
+    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render, renderPaymentReceipts: render,
     renderQuotations: render, renderCreditNotes: render, renderAccounts: render, renderUtilities: render
   });
   vm.runInContext(fs.readFileSync(path.join(root, "js/app.js"), "utf8"), context);
-  for (const tab of ["invoices", "receipt", "creditnotes"]) {
+  for (const tab of ["invoices", "receipt", "creditnotes", "paymentreceipts"]) {
     menu.open = false;
     elements.productsMenu.open = false;
     context.navigate(tab);
@@ -117,7 +117,7 @@ test("language selector is shown only on the dashboard", () => {
     },
     window: { addEventListener() {} },
     location: { hash: "" },
-    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render,
+    renderProducts: render, renderWarehouse: render, renderInvoices: render, renderReceipts: render, renderPaymentReceipts: render,
     renderQuotations: render, renderCreditNotes: render, renderAccounts: render, renderUtilities: render
   });
   vm.runInContext(fs.readFileSync(path.join(root, "js/app.js"), "utf8"), context);

@@ -62,8 +62,9 @@ paid sales excluding tax, less credit notes, cost of goods sold, and expenses. N
 is paid sales excluding tax, less credit notes. The monthly chart and its expandable table
 use invoice, sale receipt, credit-note, and expense dates:
 sales are paid invoice totals excluding tax plus cash sale receipts, less credit notes;
-estimated profit also subtracts item cost and expenses. Account-payment receipts and credit
-sale receipts do not change these figures or invoice status.
+estimated profit also subtracts item cost and expenses. An invoice settled by linked
+payments becomes Paid and is included using its invoice date. Unlinked account payments
+and credit sale receipts do not change these figures or invoice status.
 Numbers are estimates, not an accounting ledger.
 
 Choose a completed year to save a fixed snapshot of its monthly and daily sales and profit
@@ -170,8 +171,20 @@ a customer are also recorded in that customer's ledger; cash is paid in full.
 Use Print for a compact receipt, or WhatsApp / Email to share its full details. Sharing opens
 the selected external service or mail application and sends data only when the user confirms
 there. The page also retains **Record account payment** for paying an existing balance.
-These separate payment receipts require a typed signature, which is not verified. Receipts
-are included in backups and do not change invoice status.
+These legacy unlinked payments require a typed signature, which is not verified, and do not
+change invoice status.
+
+Under Sales, **Receipts** records payments against a selected sent invoice, including
+optional bank details and a typed recipient name. It shows the invoice total, the amount
+payable after linked payments and return sales, and the balance after this payment.
+Payments cannot exceed the remaining invoice balance; fully settled invoices become Paid.
+Legacy unlinked account payments are not allocated to invoices, so check the customer's
+account before recording another payment. Existing unlinked payment receipts also appear
+in the Receipts log. Printed receipts and WhatsApp/email drafts
+include any entered bank details. Sharing opens the external app and requires confirmation.
+Receipt data is stored locally and included in backups.
+End of Day shows linked cash and non-cash invoice payments on their payment dates;
+only cash payments affect expected cash.
 
 Profile details and the avatar photo are stored separately in this browser's localStorage,
 not in the Utilities backup. They are not synchronized across devices and can be lost when
@@ -194,9 +207,10 @@ node --test tests/storage.test.cjs
 Customers have a name, phone, and optional email. Each account shows Debit, Credit,
 Amount paid, and Remaining balance, calculated from records rather than stored. Sent or
 paid invoices debit the account on the invoice date; sale receipts debit it, while cash
-sale receipts, account payments, paid invoices and credit notes also credit it. Drafts are
-ignored. Recording an account payment for an invoice already marked Paid credits it twice.
-Receipts do not change invoice status. The Statement button shows a
+sale receipts, account payments, paid invoices and credit notes also credit it. Linked
+invoice payments replace the implicit Paid-invoice credit to avoid double counting.
+Drafts are ignored. Legacy unlinked payments remain independent of invoices.
+The Statement button shows a
 day-by-day running balance. Records are matched by customer name, and recording an invoice
 for a new name creates the customer; credit sales and account payments require an existing account. New interface text falls back to English
 until translated.
