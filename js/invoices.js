@@ -26,11 +26,19 @@ function invoiceTotals(items, discountRate, taxRate) {
 
 function invoiceStockQuantities(lines) {
   const quantities = new Map();
-  lines.forEach(({ product, qty }) => quantities.set(product.id, (quantities.get(product.id) || 0) + qty));
-  for (const [id, qty] of quantities) {
+  lines.forEach(({ product, qty, location }) => {
+    const stockLocation = location || product.location || "Store";
+    if (!PRODUCT_LOCATIONS.includes(stockLocation)) throw new Error("Choose a valid stock location for each item.");
+    if (!quantities.has(product.id)) quantities.set(product.id, new Map());
+    const byLocation = quantities.get(product.id);
+    byLocation.set(stockLocation, (byLocation.get(stockLocation) || 0) + qty);
+  });
+  for (const [id, byLocation] of quantities) {
     const product = lines.find((line) => line.product.id === id).product;
-    if (!Number.isSafeInteger(qty) || qty > product.stock) {
-      throw new Error("The combined quantity for a product cannot exceed available stock.");
+    for (const [location, qty] of byLocation) {
+      if (!Number.isSafeInteger(qty) || qty > productStockAt(product, location)) {
+        throw new Error(`The combined quantity for a product cannot exceed available stock at ${location}.`);
+      }
     }
   }
   return quantities;
@@ -75,10 +83,10 @@ function editInvoice() {
       </section>
       <section class="invoice-section" aria-labelledby="invoiceItemsTitle">
         <h3 id="invoiceItemsTitle" data-i18n="Items">Items</h3>
-        <div class="table-wrap"><table class="invoice-items"><thead><tr><th data-i18n="Line">Line</th><th data-i18n="Barcode">Barcode</th><th data-i18n="Description">Description</th><th data-i18n="Pack">Pack</th><th data-i18n="Quantity">Quantity</th><th data-i18n="Price">Price</th><th data-i18n="Total Win">Total Win</th><th data-i18n="Warehouse">Warehouse</th><th data-i18n="All Quant">All Quant</th><th data-i18n="Total">Total</th><th data-i18n="Win Percentage">Win Percentage</th><th><span class="sr-only" data-i18n="Remove line">Remove line</span></th></tr></thead>
+        <div class="table-wrap"><table class="invoice-items"><thead><tr><th data-i18n="Line">Line</th><th data-i18n="Barcode">Barcode</th><th data-i18n="Description">Description</th><th data-i18n="Pack">Pack</th><th data-i18n="Quantity">Quantity</th><th data-i18n="Price">Price</th><th data-i18n="Total Win">Total Win</th><th data-i18n="Location">Location</th><th data-i18n="Available">Available</th><th data-i18n="Total">Total</th><th data-i18n="Win Percentage">Win Percentage</th><th><span class="sr-only" data-i18n="Remove line">Remove line</span></th></tr></thead>
           <tbody id="invoiceRows"></tbody></table></div>
         <button type="button" class="btn btn-secondary btn-sm" id="addInvoiceLine" data-i18n="Add item">Add item</button>
-        <p class="muted" data-i18n="Invoice lines do not use product barcodes or pack details. All Quant is the current stock in the single inventory pool. Win is before invoice-level discount and tax.">Invoice lines do not use product barcodes or pack details. All Quant is the current stock in the single inventory pool. Win is before invoice-level discount and tax.</p>
+        <p class="muted" data-i18n="Choose a stock location for each invoice line.">Choose a stock location for each invoice line.</p>
         <p class="muted" data-i18n="Draft invoices do not affect stock. Sent and paid invoices deduct stock when saved.">Draft invoices do not affect stock. Sent and paid invoices deduct stock when saved.</p>
       </section>
       <section class="invoice-section" aria-labelledby="invoiceSummaryTitle">
@@ -110,17 +118,18 @@ function editInvoice() {
   };
   const items = () => Array.from(rows.querySelectorAll("tr")).map((row) => {
     const product = DB.products.find((item) => item.id === row.querySelector(".invoice-product").value);
-    return { product, qty: Number(row.querySelector(".invoice-qty").value), price: Number(row.querySelector(".invoice-price").value) };
+    return { product, qty: Number(row.querySelector(".invoice-qty").value), price: Number(row.querySelector(".invoice-price").value),
+      location: row.querySelector(".invoice-location").value };
   });
   const update = () => {
     const lines = items();
     rows.querySelectorAll("tr").forEach((row, index) => {
-      const { product, qty, price } = lines[index];
+      const { product, qty, price, location } = lines[index];
       row.querySelector(".invoice-line-number").textContent = index + 1;
       const valid = product && Number.isSafeInteger(qty) && qty > 0 && Number.isFinite(price) && price >= 0;
       const total = valid ? Math.round(price * 100) * qty / 100 : 0;
       const win = valid ? Math.round((price - product.cost) * qty * 100) / 100 : 0;
-      row.querySelector(".invoice-stock").textContent = product ? product.stock : "—";
+      row.querySelector(".invoice-stock").textContent = product ? productStockAt(product, location) : "—";
       row.querySelector(".invoice-line-total").textContent = valid ? money(total) : "—";
       row.querySelector(".invoice-win").textContent = valid ? money(win) : "—";
       row.querySelector(".invoice-win-percent").textContent = valid && total ? `${(win / total * 100).toFixed(2)}%` : "—";
@@ -139,11 +148,16 @@ function editInvoice() {
   };
   const addLine = () => {
     const row = document.createElement("tr");
+    const firstProduct = DB.products[0];
+    const defaultLocation = PRODUCT_LOCATIONS.includes(firstProduct.location) &&
+      productStockAt(firstProduct, firstProduct.location) > 0
+      ? firstProduct.location
+      : PRODUCT_LOCATIONS.find((location) => productStockAt(firstProduct, location) > 0) || firstProduct.location || "Store";
     row.innerHTML = `<td class="invoice-line-number"></td><td data-i18n="Not used">Not used</td>
       <td><select class="invoice-product" aria-label="Product" data-i18n-aria-label="Product" required>${DB.products.map((product) => `<option value="${escapeHTML(product.id)}">${escapeHTML(product.name)}</option>`).join("")}</select></td>
       <td data-i18n="Not used">Not used</td><td><input class="invoice-qty" aria-label="Quantity" data-i18n-aria-label="Quantity" type="number" min="1" step="1" value="1" required></td>
       <td><input class="invoice-price" aria-label="Price" data-i18n-aria-label="Price" type="number" min="0" step=".01" value="${DB.products[0].price}" required></td>
-      <td class="invoice-win"></td><td data-i18n="Single inventory">Single inventory</td><td class="invoice-stock"></td>
+      <td class="invoice-win"></td><td><select class="invoice-location" aria-label="Stock location" data-i18n-aria-label="Stock location">${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" data-i18n="${location}" ${location === defaultLocation ? "selected" : ""}>${location}</option>`).join("")}</select></td><td class="invoice-stock"></td>
       <td class="invoice-line-total"></td><td class="invoice-win-percent"></td>
       <td><button type="button" class="btn btn-secondary btn-sm invoice-remove" aria-label="Remove item" data-i18n-aria-label="Remove item" data-i18n="Remove">Remove</button></td>`;
     rows.appendChild(row);
@@ -152,7 +166,13 @@ function editInvoice() {
   rows.addEventListener("change", (event) => {
     if (event.target.matches(".invoice-product")) {
       const product = DB.products.find((item) => item.id === event.target.value);
-      if (product) event.target.closest("tr").querySelector(".invoice-price").value = product.price;
+      if (product) {
+        const row = event.target.closest("tr");
+        row.querySelector(".invoice-price").value = product.price;
+        const location = PRODUCT_LOCATIONS.includes(product.location) && productStockAt(product, product.location) > 0
+          ? product.location : PRODUCT_LOCATIONS.find((place) => productStockAt(product, place) > 0) || product.location || "Store";
+        row.querySelector(".invoice-location").value = location;
+      }
     }
     update();
   });
@@ -225,12 +245,13 @@ function editInvoice() {
       id: uid("INV"), number, customer, customerEmail: data.customerEmail.trim(), customerPhone: data.customerPhone.trim(),
       currency: data.currency, priceType: data.priceType, date: data.date, dueDate: data.dueDate, status: data.status,
       discountRate: Number(data.discountRate), taxRate: Number(data.taxRate), taxAmount: totals.tax,
-      items: lines.map(({ product, qty, price }) => ({ productId: product.id, name: product.name, qty, price, cost: product.cost })),
+      items: lines.map(({ product, qty, price, location }) => ({ productId: product.id, name: product.name, qty, price, cost: product.cost, location })),
       total: totals.total
     };
     const previous = JSON.parse(JSON.stringify(DB));
     try {
-      if (data.status !== "Draft") quantities.forEach((qty, id) => recordStockMovement(DB.products.find((product) => product.id === id), "Invoice", qty, data.date));
+      if (data.status !== "Draft") quantities.forEach((byLocation, id) =>
+        byLocation.forEach((qty, location) => recordStockMovement(DB.products.find((product) => product.id === id), "Invoice", qty, data.date, location)));
       if (!DB.customers.some((item) => item.name.trim().toLowerCase() === customer.toLowerCase())) {
         DB.customers.push({ id: uid("C"), name: customer, email: data.customerEmail.trim(), phone: data.customerPhone.trim() });
       }

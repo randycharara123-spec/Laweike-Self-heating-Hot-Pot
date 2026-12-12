@@ -93,17 +93,55 @@ function validateDB(value) {
       if (location !== "" && !PRODUCT_LOCATIONS.includes(location)) {
         throw new Error(`Invalid product location in ${p.id || "backup"}.`);
       }
+      const stock = number(p, "stock", { integer: true });
+      let stockByLocation;
+      if (p.stockByLocation == null) {
+        stockByLocation = { Store: 0, Warehouse: 0 };
+        stockByLocation[location === "Warehouse" ? "Warehouse" : "Store"] = stock;
+      } else {
+        if (typeof p.stockByLocation !== "object" || Array.isArray(p.stockByLocation)) {
+          throw new Error(`Invalid stock by location in ${p.id || "backup"}.`);
+        }
+        stockByLocation = Object.fromEntries(PRODUCT_LOCATIONS.map((place) => [
+          place, number(p.stockByLocation, place, { required: false, integer: true })
+        ]));
+        if (Object.keys(p.stockByLocation).some((place) => !PRODUCT_LOCATIONS.includes(place))) {
+          throw new Error(`Invalid stock location in ${p.id || "backup"}.`);
+        }
+        if (!Number.isSafeInteger(stockByLocation.Store + stockByLocation.Warehouse) ||
+            stockByLocation.Store + stockByLocation.Warehouse !== stock) {
+          throw new Error(`Stock total does not match location counts in ${p.id || "backup"}.`);
+        }
+      }
       return {
         id: text(p, "id"), sku: text(p, "sku", false), name: text(p, "name"), category: text(p, "category", false),
         location, cost: number(p, "cost"), price: number(p, "price"),
-        stock: number(p, "stock", { integer: true }), reorder: p.reorder == null ? null : number(p, "reorder", { integer: true }),
+        stock, stockByLocation, reorder: p.reorder == null ? null : number(p, "reorder", { integer: true }),
         customerId: text(p, "customerId", false), supplier: text(p, "supplier", false)
       };
     }),
-    stockMoves: records("stockMoves", (m) => ({
-      id: text(m, "id"), date: text(m, "date"), product: text(m, "product"),
-      type: text(m, "type"), qty: number(m, "qty", { minimum: -Number.MAX_VALUE, integer: true })
-    })),
+    stockMoves: records("stockMoves", (m) => {
+      const movement = {
+        id: text(m, "id"), date: text(m, "date"), product: text(m, "product"),
+        type: text(m, "type"), qty: number(m, "qty", { minimum: -Number.MAX_VALUE, integer: true })
+      };
+      if (m.productId != null) movement.productId = text(m, "productId");
+      if (m.type === "Transfer" && m.fromLocation == null && m.toLocation == null) {
+        throw new Error(`Invalid stock transfer in ${m.id || "backup"}.`);
+      }
+      if (m.location != null) {
+        movement.location = text(m, "location");
+        if (!PRODUCT_LOCATIONS.includes(movement.location)) throw new Error(`Invalid movement location in ${m.id || "backup"}.`);
+      }
+      if (m.fromLocation != null || m.toLocation != null) {
+        movement.fromLocation = text(m, "fromLocation");
+        movement.toLocation = text(m, "toLocation");
+        if (m.type !== "Transfer" || !PRODUCT_LOCATIONS.includes(movement.fromLocation) ||
+            !PRODUCT_LOCATIONS.includes(movement.toLocation) || movement.fromLocation === movement.toLocation ||
+            movement.qty < 1) throw new Error(`Invalid stock transfer in ${m.id || "backup"}.`);
+      }
+      return movement;
+    }),
     invoices: records("invoices", (i) => {
       if (!Array.isArray(i.items)) throw new Error(`Invoice ${i.id || ""} must have an items array.`);
       if (!["Draft", "Sent", "Paid"].includes(i.status)) throw new Error(`Invalid invoice status in ${i.id || "backup"}.`);
@@ -122,11 +160,16 @@ function validateDB(value) {
           if (!item || typeof item !== "object" || Array.isArray(item)) {
             throw new Error(`Invalid line item in invoice ${i.id || ""}.`);
           }
-          return {
+          const result = {
             productId: text(item, "productId", false), name: text(item, "name"),
             qty: number(item, "qty", { minimum: Number.MIN_VALUE, integer: true }),
             price: number(item, "price"), cost: item.cost == null ? null : number(item, "cost")
           };
+          if (item.location != null) {
+            result.location = text(item, "location");
+            if (!PRODUCT_LOCATIONS.includes(result.location)) throw new Error("Invalid invoice item location.");
+          }
+          return result;
         })
       };
     }),
@@ -160,7 +203,12 @@ function validateDB(value) {
           if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Invalid receipt item.");
           const price = number(item, "price");
           if (!Number.isSafeInteger(Math.round(price * 100)) || Math.abs(price * 100 - Math.round(price * 100)) > 1e-7) throw new Error("Invalid receipt item price.");
-          return { productId: text(item, "productId"), name: text(item, "name"), qty: number(item, "qty", { minimum: 1, integer: true }), price, cost: number(item, "cost") };
+          const result = { productId: text(item, "productId"), name: text(item, "name"), qty: number(item, "qty", { minimum: 1, integer: true }), price, cost: number(item, "cost") };
+          if (item.location != null) {
+            result.location = text(item, "location");
+            if (!PRODUCT_LOCATIONS.includes(result.location)) throw new Error("Invalid receipt item location.");
+          }
+          return result;
         });
         const cents = items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.qty, 0);
         if (!Number.isSafeInteger(cents) || cents !== Math.round(amount * 100)) throw new Error("Receipt total does not match its items.");
@@ -224,6 +272,10 @@ function validateDB(value) {
         note: text(t, "note", false), productId: text(t, "productId", false),
         quantity: t.quantity == null ? null : number(t, "quantity", { integer: true, minimum: 1 })
       };
+      if (t.location != null) {
+        transaction.location = text(t, "location");
+        if (!PRODUCT_LOCATIONS.includes(transaction.location)) throw new Error("Invalid purchase location.");
+      }
       if (t.items !== undefined) {
         if (t.type !== "Purchase" || !Array.isArray(t.items) || !t.items.length) {
           throw new Error(`Invalid purchase items in ${t.id || "backup"}.`);
@@ -241,7 +293,12 @@ function validateDB(value) {
               Math.abs(unitPrice * 100 - priceCents) > 1e-7 || !Number.isSafeInteger(lineCents) ||
               !Number.isSafeInteger(totalCents + lineCents)) throw new Error("Invalid purchase item amount.");
           totalCents += lineCents;
-          return { productId: text(item, "productId"), name: text(item, "name"), quantity, packSize, unitPrice };
+          const result = { productId: text(item, "productId"), name: text(item, "name"), quantity, packSize, unitPrice };
+          if (item.location != null) {
+            result.location = text(item, "location");
+            if (!PRODUCT_LOCATIONS.includes(result.location)) throw new Error("Invalid purchase item location.");
+          }
+          return result;
         });
         if (Math.abs(transaction.amount * 100 - totalCents) > 1e-7) throw new Error("Purchase total does not match its items.");
       }
@@ -394,30 +451,58 @@ function resetDB() {
   saveDB();
   return DB;
 }
-function recordStockMovement(product, type, quantity, date = now()) {
+function productStockAt(product, location) {
+  if (product?.stockByLocation) return product.stockByLocation[location] || 0;
+  return (product?.location || "Store") === location ? product.stock : 0;
+}
+function recordStockMovement(product, type, quantity, date = now(), location = product?.location || "Store", destination = "") {
   const trackedProduct = product && DB.products.find((item) => item.id === product.id);
   if (!trackedProduct) {
     throw new Error("Choose a valid product.");
   }
+  if (!PRODUCT_LOCATIONS.includes(location)) throw new Error("Choose a valid stock location.");
   if (!Number.isSafeInteger(quantity) || quantity < 0 ||
       (type !== "Adjustment" && quantity < 1)) {
     throw new Error("Quantity must be a valid whole number.");
   }
+  if (!trackedProduct.stockByLocation) {
+    trackedProduct.stockByLocation = { Store: 0, Warehouse: 0 };
+    trackedProduct.stockByLocation[trackedProduct.location === "Warehouse" ? "Warehouse" : "Store"] = trackedProduct.stock;
+  }
+  if (type === "Transfer") {
+    if (!PRODUCT_LOCATIONS.includes(destination) || destination === location) {
+      throw new Error("Choose different source and destination locations.");
+    }
+    if (quantity > trackedProduct.stockByLocation[location]) {
+      throw new Error("The transfer cannot exceed stock at the source location.");
+    }
+    const destinationStock = trackedProduct.stockByLocation[destination] + quantity;
+    if (!Number.isSafeInteger(destinationStock) || destinationStock < 0) {
+      throw new Error("The resulting stock level is outside the supported range.");
+    }
+    trackedProduct.stockByLocation[location] -= quantity;
+    trackedProduct.stockByLocation[destination] = destinationStock;
+    DB.stockMoves.push({ id: uid("SM"), date, productId: trackedProduct.id, product: trackedProduct.name,
+      type, qty: quantity, fromLocation: location, toLocation: destination });
+    return quantity;
+  }
   let delta;
   if (type === "Stock in" || type === "Purchase") delta = quantity;
   else if (type === "Stock out" || type === "Invoice") delta = -quantity;
-  else if (type === "Adjustment") delta = quantity - trackedProduct.stock;
+  else if (type === "Adjustment") delta = quantity - trackedProduct.stockByLocation[location];
   else throw new Error("Unknown stock movement type.");
-  if ((type === "Stock out" || type === "Invoice") && quantity > trackedProduct.stock) {
-    throw new Error("The movement cannot exceed the available stock.");
+  if ((type === "Stock out" || type === "Invoice") && quantity > trackedProduct.stockByLocation[location]) {
+    throw new Error("The movement cannot exceed the available stock at this location.");
   }
   if (delta === 0) throw new Error("The movement does not change stock.");
+  const nextLocationStock = trackedProduct.stockByLocation[location] + delta;
   const nextStock = trackedProduct.stock + delta;
-  if (!Number.isSafeInteger(nextStock) || nextStock < 0) {
+  if (!Number.isSafeInteger(nextLocationStock) || nextLocationStock < 0 || !Number.isSafeInteger(nextStock) || nextStock < 0) {
     throw new Error("The resulting stock level is outside the supported range.");
   }
+  trackedProduct.stockByLocation[location] = nextLocationStock;
   trackedProduct.stock = nextStock;
-  DB.stockMoves.push({ id: uid("SM"), date, product: trackedProduct.name, type, qty: delta });
+  DB.stockMoves.push({ id: uid("SM"), date, productId: trackedProduct.id, product: trackedProduct.name, type, qty: delta, location });
   return delta;
 }
 function money(value) {

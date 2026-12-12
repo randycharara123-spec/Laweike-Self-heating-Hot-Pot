@@ -34,7 +34,7 @@ function renderReceipts(container) {
             <button type="button" class="btn btn-secondary" id="addReceiptProduct" data-i18n="Add product">Add product</button></div></div>
           <div class="field full hidden" id="searchBarcodeScanner"><video id="searchBarcodeVideo" playsinline muted aria-label="Camera barcode preview" data-i18n-aria-label="Camera barcode preview"></video>
             <p id="searchBarcodeStatus" class="muted" role="status" data-i18n-live></p><button type="button" class="btn btn-secondary" id="stopSearchBarcodeScanner" data-i18n="Close scanner">Close scanner</button></div>
-          <div class="field full"><div class="table-wrap"><table><thead><tr><th data-i18n="Product">Product</th><th data-i18n="Quantity">Quantity</th><th data-i18n="Price">Price</th><th data-i18n="Total">Total</th><th></th></tr></thead><tbody id="receiptItems"></tbody></table></div>
+          <div class="field full"><div class="table-wrap"><table><thead><tr><th data-i18n="Product">Product</th><th data-i18n="Quantity">Quantity</th><th data-i18n="Source location">Source location</th><th data-i18n="Price">Price</th><th data-i18n="Total">Total</th><th></th></tr></thead><tbody id="receiptItems"></tbody></table></div>
             <strong><span data-i18n="Total">Total</span>: <span id="receiptTotal"></span></strong></div>
           <div class="field full"><div><button class="btn" type="submit" data-i18n="Save sale">Save sale</button></div></div>
         </form>
@@ -69,15 +69,17 @@ function renderReceipts(container) {
   const rows = document.getElementById("receiptItems");
   const total = document.getElementById("receiptTotal");
   function renderItems() {
-    rows.innerHTML = items.map((item, index) => `<tr><td>${escapeHTML(item.name)}</td><td><input class="receipt-qty" data-index="${index}" type="number" min="1" step="1" value="${item.qty}" aria-label="Quantity" data-i18n-aria-label="Quantity" required></td><td>${money(item.price)}</td><td>${money(item.price * item.qty)}</td><td><button type="button" class="btn btn-danger btn-sm" data-remove-item="${index}" data-i18n="Remove">Remove</button></td></tr>`).join("");
+    rows.innerHTML = items.map((item, index) => `<tr><td>${escapeHTML(item.name)}</td><td><input class="receipt-qty" data-index="${index}" type="number" min="1" step="1" value="${item.qty}" aria-label="Quantity" data-i18n-aria-label="Quantity" required></td><td><select class="receipt-location" data-index="${index}" aria-label="Source location" data-i18n-aria-label="Source location">${PRODUCT_LOCATIONS.map((location) => `<option value="${location}" data-i18n="${location}" ${location === item.location ? "selected" : ""}>${location} (${productStockAt(DB.products.find((product) => product.id === item.productId), location)})</option>`).join("")}</select></td><td>${money(item.price)}</td><td>${money(item.price * item.qty)}</td><td><button type="button" class="btn btn-danger btn-sm" data-remove-item="${index}" data-i18n="Remove">Remove</button></td></tr>`).join("");
     total.textContent = money(items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.qty, 0) / 100);
   }
   function addProduct(product) {
-    const existing = items.find((item) => item.productId === product.id);
+    const location = PRODUCT_LOCATIONS.includes(product.location) && productStockAt(product, product.location) > 0
+      ? product.location : PRODUCT_LOCATIONS.find((place) => productStockAt(product, place) > 0) || product.location || "Store";
+    const existing = items.find((item) => item.productId === product.id && item.location === location);
     const priceCents = Math.round(product.price * 100);
     if (!Number.isSafeInteger(priceCents) || priceCents < 0) { toast("Product price is outside the supported range.", "error"); return false; }
     if (existing) existing.qty += 1;
-    else items.push({ productId: product.id, name: product.name, qty: 1, price: priceCents / 100, cost: product.cost });
+    else items.push({ productId: product.id, name: product.name, qty: 1, price: priceCents / 100, cost: product.cost, location });
     renderItems();
     return true;
   }
@@ -100,10 +102,13 @@ function renderReceipts(container) {
     if (event.key === "Enter") { event.preventDefault(); addBarcode(barcode.value); }
   });
   rows.addEventListener("change", (event) => {
-    if (!event.target.matches(".receipt-qty")) return;
-    const qty = Number(event.target.value);
-    if (!Number.isSafeInteger(qty) || qty < 1) { toast("Quantity must be a valid whole number.", "error"); renderItems(); return; }
-    items[Number(event.target.dataset.index)].qty = qty;
+    if (event.target.matches(".receipt-qty")) {
+      const qty = Number(event.target.value);
+      if (!Number.isSafeInteger(qty) || qty < 1) { toast("Quantity must be a valid whole number.", "error"); renderItems(); return; }
+      items[Number(event.target.dataset.index)].qty = qty;
+    } else if (event.target.matches(".receipt-location")) {
+      items[Number(event.target.dataset.index)].location = event.target.value;
+    } else return;
     renderItems();
   });
   rows.addEventListener("click", (event) => {
@@ -133,7 +138,8 @@ function renderReceipts(container) {
     const receipt = { id: uid("R"), number: nextDocumentNumber("RCT", DB.receipts), date, timestamp, kind: "sale", customerId: customer?.id || "", customer: customer?.name || "", paymentMethod: data.paymentMethod, amount: cents / 100, signature: "", items };
     const previous = JSON.parse(JSON.stringify(DB));
     try {
-      quantities.forEach((qty, id) => recordStockMovement(DB.products.find((p) => p.id === id), "Stock out", qty, date));
+      quantities.forEach((byLocation, id) =>
+        byLocation.forEach((qty, location) => recordStockMovement(DB.products.find((p) => p.id === id), "Stock out", qty, date, location)));
       DB.receipts.push(receipt);
       saveDB();
     } catch (error) {

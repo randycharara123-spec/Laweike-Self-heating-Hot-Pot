@@ -76,8 +76,13 @@ test("product locations survive validation and legacy products remain unassigned
   db.products[1].location = "Warehouse";
   const validated = context.validateDB(db);
   assert.deepEqual(Array.from(validated.products, (product) => product.location), ["Store", "Warehouse", ""]);
+  assert.deepEqual(JSON.parse(JSON.stringify(validated.products.map((product) => product.stockByLocation))),
+    [{ Store: 42, Warehouse: 0 }, { Store: 0, Warehouse: 8 }, { Store: 75, Warehouse: 0 }]);
   assert.deepEqual(Array.from(context.validateDB(JSON.parse(JSON.stringify(validated))).products, (product) => product.location),
     ["Store", "Warehouse", ""]);
+  const invalidCounts = JSON.parse(JSON.stringify(validated));
+  invalidCounts.products[0].stockByLocation.Store -= 1;
+  assert.throws(() => context.validateDB(invalidCounts), /Stock total does not match location counts/);
   db.products[2].location = "Other";
   assert.throws(() => context.validateDB(db), /Invalid product location/);
   db.products[2].location = null;
@@ -182,11 +187,48 @@ test("records signed stock changes and refuses movements that would overdraw sto
   assert.deepEqual(JSON.parse(JSON.stringify(result)), {
     initial: 42,
     afterRejectedMove: 42,
-    stockOutError: "The movement cannot exceed the available stock.",
+    stockOutError: "The movement cannot exceed the available stock at this location.",
     adjustment: -32,
     finalStock: 10,
     ledgerChange: -32
   });
+});
+
+test("stock receiving and transfers update linked product balances by location", () => {
+  const context = createContext();
+  const result = vm.runInContext(`(() => {
+    DB = validateDB(sampleDB());
+    const product = DB.products[0];
+    recordStockMovement(product, "Stock in", 5, "2026-03-10", "Warehouse");
+    let transferError = "";
+    try { recordStockMovement(product, "Transfer", 6, "2026-03-10", "Warehouse", "Store"); }
+    catch (error) { transferError = error.message; }
+    recordStockMovement(product, "Transfer", 10, "2026-03-10", "Store", "Warehouse");
+    recordStockMovement(product, "Stock out", 4, "2026-03-10", "Warehouse");
+    const restored = validateDB(JSON.parse(JSON.stringify(DB)));
+    return { stock: product.stock, balances: product.stockByLocation, transferError,
+      movements: restored.stockMoves.map(({ productId, type, qty, location, fromLocation, toLocation }) =>
+        ({ productId, type, qty, location, fromLocation, toLocation })) };
+  })()`, context);
+  assert.equal(result.stock, 43);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.balances)), { Store: 32, Warehouse: 11 });
+  assert.match(result.transferError, /source location/);
+  assert.equal(result.movements.length, 3);
+  assert.ok(result.movements.every((movement) => movement.productId));
+  assert.deepEqual(JSON.parse(JSON.stringify(result.movements[0])), {
+    productId: result.movements[0].productId, type: "Stock in", qty: 5, location: "Warehouse"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.movements[1])), {
+    productId: result.movements[1].productId, type: "Transfer", qty: 10,
+    fromLocation: "Store", toLocation: "Warehouse"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.movements[2])), {
+    productId: result.movements[2].productId, type: "Stock out", qty: -4, location: "Warehouse"
+  });
+  const invalidTransfer = context.validateDB(context.sampleDB());
+  invalidTransfer.stockMoves.push({ id: "bad-transfer", date: "2026-03-10", product: "Rice", type: "Transfer",
+    qty: 1, fromLocation: "Store", toLocation: "Store" });
+  assert.throws(() => context.validateDB(invalidTransfer), /Invalid stock transfer/);
 });
 
 test("records a product purchase in inventory and the purchase transaction ledger", () => {
@@ -207,11 +249,12 @@ test("records a product purchase in inventory and the purchase transaction ledge
   assert.equal(result.stock, 45);
   assert.equal(result.validatedProductId, result.productId);
   assert.deepEqual(JSON.parse(JSON.stringify(result.movement)), {
-    id: result.movement.id, date: "2026-03-10", product: "Rice 5kg", type: "Purchase", qty: 3
+    id: result.movement.id, date: "2026-03-10", productId: result.productId, product: "Rice 5kg",
+    type: "Purchase", qty: 3, location: "Store"
   });
   assert.deepEqual(JSON.parse(JSON.stringify(result.transaction)), {
     id: result.transaction.id, date: "2026-03-10", type: "Purchase", amount: 57.75,
-    note: "Rice 5kg", productId: result.productId, quantity: 3
+    note: "Rice 5kg", productId: result.productId, quantity: 3, location: "Store"
   });
   assert.throws(() => vm.runInContext("recordPurchase(DB.products[0], 0, 10)", context), /Quantity must be a valid whole number/);
 });
@@ -227,7 +270,7 @@ test("purchase invoices preserve line details, count packs as pieces, and record
       { productId: first.id, quantity: 2, packSize: 6, unitPrice: 12.50 },
       { productId: first.id, quantity: 1, packSize: 3, unitPrice: 5.25 },
       { productId: second.id, quantity: 3, packSize: 4, unitPrice: 2 }
-    ]);
+    ], "Warehouse");
     const restored = validateDB(JSON.parse(JSON.stringify(DB)));
     return { firstStock: first.stock, secondStock: second.stock,
       movements: DB.stockMoves.map((m) => m.qty), transaction: restored.transactions[0],
@@ -236,6 +279,8 @@ test("purchase invoices preserve line details, count packs as pieces, and record
   assert.equal(result.firstStock, 57);
   assert.equal(result.secondStock, 20);
   assert.deepEqual(Array.from(result.movements), [15, 12]);
+  assert.equal(result.transaction.location, "Warehouse");
+  assert.equal(result.transaction.items[0].location, "Warehouse");
   assert.equal(result.transaction.invoiceNumber, "INV-42");
   assert.equal(result.transaction.amount, 36.25);
   assert.equal(result.transaction.items.length, 3);
@@ -312,9 +357,16 @@ test("invoice details survive validation, old invoices remain readable, and tax 
 test("invoice stock check combines repeated products before deducting stock", () => {
   const context = createContext();
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/invoices.js"), "utf8"), context);
-  const product = { id: "p1", stock: 5 };
-  assert.equal(context.invoiceStockQuantities([{ product, qty: 2 }, { product, qty: 3 }]).get("p1"), 5);
-  assert.throws(() => context.invoiceStockQuantities([{ product, qty: 3 }, { product, qty: 3 }]), /combined quantity/);
+  const product = { id: "p1", stock: 5, stockByLocation: { Store: 3, Warehouse: 2 } };
+  const quantities = context.invoiceStockQuantities([
+    { product, qty: 2, location: "Store" }, { product, qty: 1, location: "Store" },
+    { product, qty: 2, location: "Warehouse" }
+  ]);
+  assert.equal(quantities.get("p1").get("Store"), 3);
+  assert.equal(quantities.get("p1").get("Warehouse"), 2);
+  assert.throws(() => context.invoiceStockQuantities([
+    { product, qty: 4, location: "Store" }, { product, qty: 2, location: "Warehouse" }
+  ]), /available stock at Store/);
   assert.equal(product.stock, 5);
 });
 

@@ -146,8 +146,12 @@ email addresses are retained and can still be edited. These settings are include
 Scanning is performed locally using the browser's `BarcodeDetector` or the
 bundled Apache-2.0-licensed ZXing library (`@zxing/library` 0.23.0).
 
-Products can be labeled Store or Warehouse. Existing products without a location remain
-unassigned until edited. The label does not split stock or track transfers between locations.
+Products track separate Store and Warehouse quantities as well as a combined total.
+Existing stock is migrated to its assigned location, or Store when no location was assigned.
+The Warehouse page is nested under Products. Stock receipts choose a receiving location,
+sales and invoices choose a source location per line, and transfers move stock between
+locations without changing the product's total count. Inventory movements retain the
+product ID and location details in backups.
 
 Data is stored in the browser's localStorage. Utilities provides JSON backup import and
 export; imports are validated before replacing current data.

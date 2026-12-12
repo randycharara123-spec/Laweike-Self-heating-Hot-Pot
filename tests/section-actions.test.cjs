@@ -187,7 +187,7 @@ test("purchase form adds and removes lines and recalculates pack totals", () => 
     localStorage: { getItem() { return null; }, setItem() { if (failSave) throw new Error("storage unavailable"); } },
     document: { addEventListener() {}, getElementById: getElement },
     FormData: class {
-      *[Symbol.iterator]() { yield ["invoiceNumber", "INV-100"]; yield ["date", "2026-03-10"]; }
+      *[Symbol.iterator]() { yield ["invoiceNumber", "INV-100"]; yield ["date", "2026-03-10"]; yield ["location", "Warehouse"]; }
     },
     exportDB() {}, importDB() {}
   });
@@ -197,13 +197,16 @@ test("purchase form adds and removes lines and recalculates pack totals", () => 
   context.testDB = context.validateDB(context.sampleDB());
   vm.runInContext("DB = testDB", context);
   let destination;
-  context.openModal = () => {};
+  let purchaseFormHTML = "";
+  context.openModal = (title, body) => { purchaseFormHTML = body; };
   context.closeModal = () => {};
   context.toast = (message) => { notification = message; };
   context.navigate = (tab) => { destination = tab; };
   rows.push(makeRow(context.testDB.products[0].id, "2", "6", "12.50"));
   context.renderUtilities({ innerHTML: "" });
   getElement("addPurchaseBtn").click();
+  assert.match(purchaseFormHTML, /name="location" required/);
+  assert.match(purchaseFormHTML, /data-i18n="Receiving location"/);
   assert.equal(getElement("purchaseTotal").textContent, "$25.00");
   getElement("addPurchaseItem").click();
   assert.equal(getElement("purchaseTotal").textContent, "$43.00");
@@ -225,5 +228,6 @@ test("purchase form adds and removes lines and recalculates pack totals", () => 
   getElement("savePurchaseBtn").click();
   assert.equal(destination, "Expenses");
   assert.equal(vm.runInContext("DB.products[0].stock", context), 54);
+  assert.equal(vm.runInContext("DB.products[0].stockByLocation.Warehouse", context), 12);
   assert.equal(vm.runInContext("DB.transactions[0].amount", context), 25);
 });

@@ -6,20 +6,24 @@ const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 
-test("Sales groups its available pages with the Return Sales navigation label", () => {
+test("Products and Sales group their related pages", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const menu = html.match(/<details id="salesMenu"[\s\S]*?<\/details>/)[0];
+  const productMenu = html.match(/<details id="productsMenu"[\s\S]*?<\/details>/)[0];
   assert.match(menu, /<summary[^>]*><span class="sales-expand-icon" aria-hidden="true"><\/span><span data-i18n="Sales">Sales<\/span><\/summary>/);
   const salesLinks = [...menu.matchAll(/<a[^>]*data-tab="([^"]+)"[^>]*>[\s\S]*?<span[^>]*>([^<]+)<\/span><\/a>/g)]
     .map(([, tab, label]) => [tab, label]);
   assert.deepEqual(salesLinks, [
-    ["receipt", "Cash Sales"], ["creditnotes", "Return Sales"],
-    ["invoices", "Invoices"], ["warehouse", "Warehouse"]
+    ["receipt", "Cash Sales"], ["creditnotes", "Return Sales"], ["invoices", "Invoices"]
   ]);
-  for (const tab of ["invoices", "receipt", "warehouse", "creditnotes"]) {
+  assert.match(productMenu, /data-tab="products"/);
+  assert.match(productMenu, /data-tab="warehouse"[^>]*>[\s\S]*?Warehouse<\/span><\/a>/);
+  for (const tab of ["invoices", "receipt", "creditnotes"]) {
     assert.match(menu, new RegExp(`data-tab="${tab}"`));
     assert.equal((html.match(new RegExp(`data-tab="${tab}"`, "g")) || []).length, 1);
   }
+  assert.equal((html.match(/data-tab="warehouse"/g) || []).length, 1);
+  assert.doesNotMatch(menu, /data-tab="warehouse"/);
   assert.doesNotMatch(menu, /data-tab="return-sales"/);
   assert.match(menu, /data-tab="receipt" class="nav-item"/);
   assert.match(menu, /data-i18n="Cash Sales">Cash Sales/);
@@ -35,7 +39,7 @@ test("selecting Invoices opens the new invoice form", () => {
     getAttribute() { return null; },
     addEventListener(type, handler) { this[type] = handler; }
   };
-  const elements = { salesMenu: {}, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: {} };
+  const elements = { salesMenu: {}, productsMenu: {}, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: {} };
   const render = () => {};
   const context = vm.createContext({
     AUTHENTICATED: true,
@@ -61,7 +65,7 @@ test("selecting Invoices opens the new invoice form", () => {
 
 test("navigating directly to a sales page opens its menu", () => {
   const menu = { open: false };
-  const elements = { salesMenu: menu, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: {} };
+  const elements = { salesMenu: menu, productsMenu: {}, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: {} };
   const render = () => {};
   const context = vm.createContext({
     AUTHENTICATED: true,
@@ -76,10 +80,19 @@ test("navigating directly to a sales page opens its menu", () => {
     renderQuotations: render, renderCreditNotes: render, renderAccounts: render, renderUtilities: render
   });
   vm.runInContext(fs.readFileSync(path.join(root, "js/app.js"), "utf8"), context);
-  for (const tab of ["invoices", "receipt", "warehouse", "creditnotes"]) {
+  for (const tab of ["invoices", "receipt", "creditnotes"]) {
     menu.open = false;
+    elements.productsMenu.open = false;
     context.navigate(tab);
     assert.equal(menu.open, true);
+    assert.equal(elements.productsMenu.open, false);
+    assert.equal(context.location.hash, tab);
+  }
+  for (const tab of ["products", "warehouse"]) {
+    elements.productsMenu.open = false;
+    context.navigate(tab);
+    assert.equal(elements.productsMenu.open, true);
+    assert.equal(menu.open, false);
     assert.equal(context.location.hash, tab);
   }
   menu.open = false;
@@ -93,7 +106,7 @@ test("language selector is shown only on the dashboard", () => {
   assert.doesNotMatch(html.match(/<div class="modal-header">[\s\S]*?<\/div>/)[0], /languageSelect/i);
   assert.match(html, /id="dashboardLanguage"[^>]*hidden[\s\S]*?id="languageSelect"/);
   const language = { hidden: true };
-  const elements = { salesMenu: {}, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: language };
+  const elements = { salesMenu: {}, productsMenu: {}, pageTitle: {}, topbarActions: {}, content: {}, dashboardLanguage: language };
   const render = () => {};
   const context = vm.createContext({
     AUTHENTICATED: true,

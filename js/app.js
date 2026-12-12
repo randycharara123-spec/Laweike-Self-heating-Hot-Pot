@@ -274,7 +274,16 @@ function navigate(tab) {
   if (!AUTHENTICATED) return;
   const selected=TAB_TITLES[tab]?tab:"dashboard";
   document.getElementById("dashboardLanguage").hidden=selected!=="dashboard";
-  if(["invoices","receipt","warehouse","creditnotes"].includes(selected)) document.getElementById("salesMenu").open=true;
+  const salesMenu = document.getElementById("salesMenu");
+  const productsMenu = document.getElementById("productsMenu");
+  if(["invoices","receipt","creditnotes"].includes(selected)) {
+    salesMenu.open=true;
+    productsMenu.open=false;
+  }
+  if(["products","warehouse"].includes(selected)) {
+    productsMenu.open=true;
+    salesMenu.open=false;
+  }
   document.querySelectorAll(".nav-item").forEach((item)=>item.classList.toggle("active",item.dataset.tab===selected));
   document.getElementById("pageTitle").textContent=TAB_TITLES[selected];
   document.getElementById("topbarActions").innerHTML="";
