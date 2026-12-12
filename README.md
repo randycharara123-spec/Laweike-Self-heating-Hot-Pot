@@ -40,7 +40,7 @@ The interface uses the bundled MIT-licensed i18next 25.8.18 library.
 
 ## Information and support
 
-The sign-in screen and application footer link to the Privacy Policy, Terms of Service,
+The sign-in screen and sidebar below Log Out link to the Privacy Policy, Terms of Service,
 support guide, and white paper in `docs/`. The policy and terms are drafts: the operator
 must supply its identity, contact, jurisdiction, and any deployment-specific disclosures,
 and obtain legal review before treating them as published legal terms. The documents
